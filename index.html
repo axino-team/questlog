@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questlog</title>
+<meta name="theme-color" content="#2b4660">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f6f2,#0e1621);--card:light-dark(#fff,#16212d);--ink:light-dark(#16212c,#eef2f6);--mut:light-dark(#5b6876,#9fb0c0);--line:light-dark(#e2e5e9,#26364a);
+--blue:light-dark(#2b4660,#1b2f45);--blue2:light-dark(#445b6e,#4f6d88);--on:#f5f8fb;--gold:#d4b488;--goldt:light-dark(#7a5a2e,#e4cba5);
+--late:light-dark(#c4302a,#ff7d70);--soon:light-dark(#9c5600,#f3b45a);--plus:light-dark(#1f7a4d,#6fd3a0);
+--r0:light-dark(#77808a,#a7aeb7);--r1:light-dark(#2a74c9,#71abff);--r2:light-dark(#8a3fd1,#c493ff);--r3:light-dark(#b97a00,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.btn{min-height:44px;padding:0 18px;border-radius:11px;border:1px solid transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn svg{width:18px;height:18px}
+.blue{background:var(--blue2);color:#fff}
+.gold{background:var(--gold);color:#1d1503}
+.ghost{background:transparent;border-color:var(--line)}
+.sm{min-height:40px;padding:0 14px;font-size:15px}
+.mut{color:var(--mut)}
+.coin{width:18px;height:18px;flex:none;vertical-align:-3px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:inherit;transition:width .4s}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:700;font-size:12px;flex:none}
+.ro [data-w]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor"/><path d="M2 9h20M9 3 7.6 9 12 21l4.4-12L15 3" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 3h3l-1.4 6H2z" fill="#fff" fill-opacity=".28"/></symbol>
+<symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12.6" r="10" fill="#9c7410"/><circle cx="12" cy="11.4" r="10" fill="#e3b437"/><circle cx="12" cy="11.4" r="6.6" fill="none" stroke="#a87c12" stroke-width="1.5"/><path d="M7.4 7.6a6.6 6.6 0 0 1 4.6-2.8" stroke="#fff3c4" stroke-width="1.6" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<style>
+#gate{display:none}
+body.locked>*:not(#gate){display:none!important}
+body.locked>#gate{display:grid}
+#gate{min-height:100vh;grid-template-rows:auto 1fr;background:var(--bg)}
+#gate>header{background:var(--blue);border-bottom:4px solid var(--gold);color:var(--on);display:flex;align-items:center;gap:14px;padding:26px max(5vw,16px)}
+#gate>header svg{width:48px;height:54px;flex:none}
+#gate h1{font-size:clamp(30px,5vw,42px)}
+#gate>main{display:grid;place-items:start center;padding:36px 16px}
+#gate form,#gate-setup{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 2px 0 var(--line)}
+#gate h2{font-size:24px;margin-bottom:6px}
+#gate p{margin:0 0 16px;color:var(--mut)}
+#gate label{display:block;font-weight:600;margin-bottom:6px}
+#gate input{width:100%;font-size:16px;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+#gate .btn{width:100%;margin-top:14px}
+#gate .err{margin:12px 0 0}
+#gate-setup code{background:var(--bg);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+</style>
+<section id="gate" aria-labelledby="gate-t">
+ <header><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 60 12v22c0 18-12 30-28 36C16 64 4 52 4 34V12z" fill="#d4b488"/><path d="M32 8.5 54 16.5V34c0 14-9 24-22 29.5C19 58 10 48 10 34V16.5z" fill="#2b4660"/><g transform="translate(17 19.5) scale(0.04405)"><path d="M12 680C8 678 2 672 1 667C0 664 0 662 1 658C2 655 34 607 103 503C211 340 207 347 205 337C205 334 204 331 203 330C202 328 157 259 102 177C43 88 2 26 1 23C-2 15 4 3 13 1C15 0 44 0 87 0C163 0 163 0 174 5C176 7 180 10 183 12C186 14 215 57 291 170C347 256 395 327 396 329C398 334 398 347 396 352C391 360 187 666 184 668C179 673 170 678 163 679C157 681 146 681 86 681C40 681 14 680 12 680Z" fill="#fff"/><path d="M519 680C513 679 503 674 498 670C495 667 471 631 417 551L340 436L367 396C381 374 394 355 395 353C398 348 399 339 397 333C396 330 386 314 368 287L340 246L417 130C471 49 495 14 498 12C500 10 505 7 507 5C518 0 518 0 594 0C639 0 666 0 668 1C676 3 682 14 681 22C680 24 649 71 580 175C525 257 479 327 478 329C475 335 475 346 477 351C478 353 524 421 578 503C633 585 678 653 679 656C681 660 682 664 680 669C677 674 674 677 670 679C666 681 662 681 594 681C556 681 522 680 519 680Z" fill="#d4b488"/></g></svg><h1 id="gate-t">Questlog</h1></header>
+ <main>
+  <form id="gate-form" novalidate>
+   <h2>Willkommen zurück</h2>
+   <p>Gib das Team-Passwort ein. Danach bleibst du auf diesem Gerät angemeldet.</p>
+   <label for="gate-pw">Team-Passwort</label>
+   <input id="gate-pw" type="password" autocomplete="current-password" required>
+   <p class="err" id="gate-err" role="alert" hidden></p>
+   <button class="btn gold" id="gate-btn">Anmelden</button>
+  </form>
+  <div id="gate-setup" hidden>
+   <h2>Fast geschafft</h2>
+   <p id="gate-setup-t">Trag in der Datei <code>config.js</code> die Adresse und den Schlüssel eures Supabase-Projekts und die E-Mail des Team-Kontos ein. Die Anleitung zeigt, wo du die Werte findest.</p>
+  </div>
+ </main>
+</section>
+<style>
+#wg{display:none}
+body.w>.hd,body.w>.tools,body.w>.main,body.w>.fab{display:none}
+body.w #wg{display:block;max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg)}
+.wh{background:var(--blue);color:var(--on);border-bottom:3px solid var(--gold);padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.wh .av{width:44px;height:44px;font-size:15px;box-shadow:0 0 0 2px var(--gold)}
+.wh .lv{min-width:22px;height:22px;font-size:12px;right:-6px;bottom:-5px}
+.wh b{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.wh small{display:block;font-size:13px;color:#e4cba5;font-weight:600}
+.wh .bar{background:rgba(255,255,255,.16);height:6px;margin-top:6px}
+.wgold{text-align:end;line-height:1.15}
+.wgold b{font-size:22px;color:#e4cba5}
+.wgold .coin{width:20px;height:20px;vertical-align:-3px;margin-right:3px}
+.wgold small{color:var(--on);opacity:.8;font-weight:400;font-size:13px}
+.wbd{padding:12px 14px 18px}
+.wbd h3{font:700 16px/1.2 Cinzel,Georgia,serif;margin:12px 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.wbd h3 span{font:600 13px Inter,sans-serif;color:var(--mut)}
+.wi{background:light-dark(#fdf6e3,#211d12);border:1.5px solid var(--gold);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.wi b{display:block;font-size:15px;overflow-wrap:anywhere}
+.wi small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.wi .acts{margin-top:8px}
+.wq{list-style:none;margin:0;padding:0}
+.wq li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wq li.wnone{display:block;border:0;color:var(--mut);font-size:14px}
+.wq .gem{width:20px;height:20px}
+.wq b{display:block;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.wq small{display:block;font-size:13px;color:var(--mut)}
+.wq .btn{min-height:40px;padding:0 12px;font-size:14px}
+.wav{font-size:14px;color:var(--mut);margin:8px 0 0}
+.wadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:12px}
+.wadd input,.wadd select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 10px}
+.wadd .btn{padding:0 12px}
+.wme{display:grid;gap:8px;padding:16px 14px}
+.wme label{font-weight:600}
+.wme input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 12px}
+.wft{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;font-size:14px}
+.wft button,.wft a{background:none;border:0;padding:6px 0;color:var(--goldt);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px;font-size:14px}
+</style>
+<section id="wg" aria-label="Quest-Widget">
+ <div class="wh">
+  <span class="pav"><span class="av" id="wd-av" style="--c:#445b6e">?</span><span class="lv" id="wd-lv">1</span></span>
+  <div><b id="wd-name">Questlog</b><small id="wd-rank"></small><div class="bar"><i id="wd-bar" style="width:0%"></i></div></div>
+  <div class="wgold"><svg class="coin" aria-hidden="true"><use href="#coin"/></svg><b id="wd-gold">0</b><br><small>Gold</small></div>
+ </div>
+ <form class="wme" id="wd-me" hidden><label for="wd-mename">Wer bist du?</label><input id="wd-mename" list="heroes" maxlength="40" autocomplete="off" placeholder="Dein Heldenname, auf allen Geräten gleich"><button class="btn blue">Los geht's</button></form>
+ <div class="wbd" id="wd-body">
+  <div id="wd-in"></div>
+  <h3>Meine Quests <span id="wd-cnt"></span></h3>
+  <ul class="wq" id="wd-list"></ul>
+  <p class="wav" id="wd-avail"></p>
+  <form class="wadd" id="wd-add"><input id="wd-new" maxlength="140" placeholder="Neue Quest für mich" aria-label="Neue Quest für mich" autocomplete="off"><button class="btn gold" aria-label="Quest anlegen"><svg aria-hidden="true"><use href="#plus"/></svg></button></form>
+  <div class="wft"><button type="button" id="wd-pip" hidden>Immer im Vordergrund</button><button type="button" id="wd-not" hidden>Benachrichtigungen an</button><a href="./" target="_blank" rel="noopener" id="wd-full">Ganzen Questlog öffnen</a></div>
+ </div>
+</section>
+
+<style>
+.hd{background:var(--blue);color:var(--on);padding-top:clamp(22px,4vw,38px);padding-bottom:clamp(20px,3vw,30px);border-bottom:4px solid var(--gold)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.crest{width:56px;height:62px;flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.ttl{flex:1 1 200px}
+.hd h1{font-size:clamp(34px,5vw,50px)}
+.lnk{background:none;border:0;padding:2px 0;color:var(--on);opacity:.85;font-size:15px;text-decoration:underline;text-decoration-color:rgba(245,248,251,.35);text-underline-offset:3px}
+.hgrid{display:grid;gap:18px;margin-top:22px}
+@media(min-width:900px){.hgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}}
+.pc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px}
+.pav{position:relative;background:none;border:0;padding:0;color:inherit;border-radius:50%}
+.av.big{width:60px;height:60px;font-size:20px;box-shadow:0 0 0 3px var(--gold)}
+.lv{position:absolute;right:-6px;bottom:-4px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--gold);color:#1d1503;font-weight:800;font-size:13px;display:grid;place-items:center;border:2px solid var(--blue)}
+.pcn{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.pcn b{font-size:19px}
+.pcn span{color:#e4cba5;font-weight:600;font-size:15px}
+.pc .bar{background:rgba(255,255,255,.16);margin:8px 0 4px}
+.pc small{display:block;font-size:13px;opacity:.85}
+.pcg{text-align:end}
+.pcg b{font-size:clamp(26px,3.5vw,32px);color:#e4cba5;line-height:1}
+.pcg .coin{width:24px;height:24px;margin-right:4px;vertical-align:-2px}
+.pcb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.pcb .btn{border-color:rgba(255,255,255,.3);color:var(--on)}
+.pcb .btn b{background:var(--gold);color:#1d1503;border-radius:99px;min-width:22px;height:22px;padding:0 6px;display:inline-grid;place-items:center;font-size:13px}
+.pcb .btn b.z{background:rgba(255,255,255,.18);color:var(--on)}
+@media(max-width:460px){.pc{grid-template-columns:auto minmax(0,1fr)}.pcg{grid-column:1/-1;text-align:start}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border:1px solid rgba(255,255,255,.16);border-radius:18px;overflow:hidden}
+.stats div{padding:12px 16px;border-color:rgba(255,255,255,.16);border-style:solid;border-width:0}
+.stats div:nth-child(odd){border-right-width:1px}.stats div:nth-child(-n+2){border-bottom-width:1px}
+.stats dt{font-size:14px;opacity:.85}
+.stats dd{margin:2px 0 0;font-size:clamp(26px,3.6vw,34px);font-weight:700;line-height:1.1}
+.stats dd.hot{color:#ffb0a6}
+</style>
+<header class="band hd">
+ <div class="wrap">
+  <div class="hrow">
+   <svg class="crest" viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 60 12v22c0 18-12 30-28 36C16 64 4 52 4 34V12z" fill="#d4b488"/><path d="M32 8.5 54 16.5V34c0 14-9 24-22 29.5C19 58 10 48 10 34V16.5z" fill="#2b4660"/><g transform="translate(17 19.5) scale(0.04405)"><path d="M12 680C8 678 2 672 1 667C0 664 0 662 1 658C2 655 34 607 103 503C211 340 207 347 205 337C205 334 204 331 203 330C202 328 157 259 102 177C43 88 2 26 1 23C-2 15 4 3 13 1C15 0 44 0 87 0C163 0 163 0 174 5C176 7 180 10 183 12C186 14 215 57 291 170C347 256 395 327 396 329C398 334 398 347 396 352C391 360 187 666 184 668C179 673 170 678 163 679C157 681 146 681 86 681C40 681 14 680 12 680Z" fill="#fff"/><path d="M519 680C513 679 503 674 498 670C495 667 471 631 417 551L340 436L367 396C381 374 394 355 395 353C398 348 399 339 397 333C396 330 386 314 368 287L340 246L417 130C471 49 495 14 498 12C500 10 505 7 507 5C518 0 518 0 594 0C639 0 666 0 668 1C676 3 682 14 681 22C680 24 649 71 580 175C525 257 479 327 478 329C475 335 475 346 477 351C478 353 524 421 578 503C633 585 678 653 679 656C681 660 682 664 680 669C677 674 674 677 670 679C666 681 662 681 594 681C556 681 522 680 519 680Z" fill="#d4b488"/></g></svg>
+   <div class="ttl">
+    <h1>Questlog</h1>
+    <button class="lnk" id="guild-b" type="button">Gilde: <span id="guild">Unsere Gilde</span></button>
+   </div>
+   <button class="btn gold" id="new" type="button" data-w><svg aria-hidden="true"><use href="#plus"/></svg>Neue Quest</button>
+  </div>
+  <div class="hgrid">
+   <section class="pc" aria-label="Dein Held">
+    <button class="pav" id="pc-me" type="button" aria-label="Heldennamen ändern"><span class="av big" id="pc-av" style="--c:#445b6e">?</span><span class="lv" id="pc-lv">1</span></button>
+    <div>
+     <div class="pcn"><b id="pc-name">Wer bist du?</b><span id="pc-rank">Lehrling</span></div>
+     <div class="bar"><i id="pc-bar" style="width:0%"></i></div>
+     <small id="pc-xp">Trag deinen Namen ein, dann sammelst du XP, Stufen und Gold.</small>
+    </div>
+    <div class="pcg"><svg class="coin" aria-hidden="true"><use href="#coin"/></svg><b id="pc-gold">0</b><small id="pc-held">Gold</small></div>
+    <div class="pcb">
+     <button class="btn ghost sm" id="pc-in" type="button">Posteingang <b id="pc-inn" class="z">0</b></button>
+     <button class="btn ghost sm" id="pc-send" type="button" data-w>Gold senden</button>
+     <button class="btn ghost sm" id="pc-set" type="button">Name ändern</button>
+     <button class="btn ghost sm" id="pc-pip" type="button" hidden>Widget anheften</button>
+     <button class="btn ghost sm" id="pc-not" type="button" hidden>Benachrichtigungen an</button>
+    </div>
+   </section>
+   <dl class="stats">
+    <div><dt>Angenommen</dt><dd id="n-aktiv">–</dd></div>
+    <div><dt>Verfügbar</dt><dd id="n-offen">–</dd></div>
+    <div><dt>Überfällig</dt><dd id="n-late">–</dd></div>
+    <div><dt>Erledigt in 7 Tagen</dt><dd id="n-done">–</dd></div>
+   </dl>
+  </div>
+ </div>
+</header>
+
+<style>
+.tools{padding-top:22px}
+.vbar{margin-bottom:14px}
+.views{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--card)}
+.views button{min-height:44px;padding:0 18px;border:0;background:none;font:600 16px/1 Cinzel,Georgia,serif;color:var(--mut)}
+.views button[aria-selected=true]{background:var(--gold);color:#1d1503}
+body.shop #qbar,body.shop #list,body.shop #empty,body.shop #skel,body.shop #inbox{display:none!important}
+#shop{display:none}
+body.shop #shop{display:block}
+.tbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow-x:auto;max-width:100%}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--blue2);color:#fff}
+.tabs b{font-weight:600;opacity:.75;margin-left:5px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 320px;justify-content:flex-end}
+.flt input,.flt select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 12px}
+.flt input{flex:1 1 180px;max-width:300px}
+@media(max-width:600px){.flt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flt input{grid-column:1/-1;max-width:none}}
+</style>
+<section class="band tools" aria-label="Filter">
+ <div class="wrap vbar"><div class="views" role="tablist" aria-label="Bereich"><button type="button" role="tab" id="v-q" aria-selected="true">Questbrett</button><button type="button" role="tab" id="v-s" aria-selected="false">Schatzkammer</button></div></div>
+ <div class="wrap tbar" id="qbar">
+  <div class="tabs" role="tablist" aria-label="Status">
+   <button type="button" role="tab" data-tab="open" id="tab-open">Alle offenen<b id="c-open">0</b></button>
+   <button type="button" role="tab" data-tab="aktiv" id="tab-aktiv">Angenommen<b id="c-aktiv">0</b></button>
+   <button type="button" role="tab" data-tab="offen" id="tab-offen">Verfügbar<b id="c-offen">0</b></button>
+   <button type="button" role="tab" data-tab="erledigt" id="tab-erledigt">Abgeschlossen<b id="c-erledigt">0</b></button>
+  </div>
+  <div class="flt">
+   <input id="q" type="search" placeholder="Quests durchsuchen" aria-label="Quests durchsuchen" autocomplete="off">
+   <select id="hf" aria-label="Nach Held filtern"><option value="">Alle Helden</option></select>
+   <select id="df" aria-label="Nach Abteilung filtern"><option value="">Alle Abteilungen</option></select>
+   <select id="sort" aria-label="Sortierung"><option value="due">Nach Frist</option><option value="rar">Nach Schwierigkeit</option><option value="gold">Nach Gold</option><option value="new">Neueste zuerst</option></select>
+  </div>
+ </div>
+</section>
+
+<style>
+.main{padding-top:18px;padding-bottom:110px}
+.grid{display:grid;gap:24px}
+@media(min-width:980px){.grid{grid-template-columns:minmax(0,1fr) 350px;align-items:start}}
+#note{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:light-dark(#fff4d6,#33290f);color:light-dark(#674700,#ffd98a);font-size:15px}
+#inbox{background:light-dark(#fdf6e3,#211d12);border:2px solid var(--gold);border-radius:18px;padding:16px 18px;margin-bottom:18px;scroll-margin-top:16px}
+#inbox h2{font-size:22px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+#inbox h2 b{font-family:Inter,sans-serif;font-size:14px;background:var(--gold);color:#1d1503;border-radius:99px;padding:2px 9px}
+.ib{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0}
+.ib+.ib{border-top:1px solid light-dark(#ecdcb0,#3a3220)}
+.ib b{font-size:17px;overflow-wrap:anywhere}
+.ib p{margin:2px 0 0;font-size:15px}
+.ib q{display:block;margin:6px 0 0;padding:8px 12px;border-radius:10px;background:var(--card);font-style:italic;overflow-wrap:anywhere}
+.ib q::before,.ib q::after{content:none}
+.ib .acts{grid-column:2;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:0 2px 0 var(--line)}
+.q.s-erledigt{background:transparent;box-shadow:none}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.gem{width:28px;height:28px;flex:none;display:block}
+.r0{color:var(--r0)}.r1{color:var(--r1)}.r2{color:var(--r2)}.r3{color:var(--r3)}
+.q h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.tb{background:none;border:0;padding:0;text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.tb:hover{text-decoration:underline;text-underline-offset:3px}
+.s-erledigt .tb{color:var(--mut)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:14px;color:var(--mut)}
+.rar{font-weight:600}
+.due.late{color:var(--late);font-weight:600}.due.soon{color:var(--soon);font-weight:600}
+.rw{display:grid;justify-items:end;gap:2px;font-size:14px;font-weight:700;white-space:nowrap;padding-top:2px}
+.rw .x{color:var(--mut)}
+.rw .g{color:var(--goldt);display:flex;align-items:center;gap:4px}
+.prog{display:flex;align-items:center;gap:10px;margin:12px 0 0 40px;font-size:14px;color:var(--mut)}
+.prog .bar{flex:1}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0 40px}
+.hero{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+.hero.none{color:var(--mut);font-weight:400;font-style:italic}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ready{box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 45%,transparent)}
+.det{margin:14px 0 0 40px;padding-top:14px;border-top:1px dashed var(--line)}
+.desc{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.goals{list-style:none;padding:0;margin:0 0 10px}
+.goals label{display:flex;gap:12px;align-items:center;min-height:40px;cursor:pointer}
+.goals input{width:20px;height:20px;accent-color:var(--blue2);flex:none;margin:0}
+.goals input:checked+span{text-decoration:line-through;color:var(--mut)}
+.info{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.dacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.danger{color:var(--late)}
+@media(max-width:560px){.prog,.foot,.det{margin-left:0}.q{padding:14px}}
+.sk{height:120px;border-radius:16px;margin-bottom:12px;background:linear-gradient(90deg,var(--line),var(--card),var(--line));background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+#empty{text-align:center;padding:34px 16px 40px;border:2px dashed var(--line);border-radius:18px}
+#empty svg{width:150px;height:auto}
+#empty h3{font-family:Cinzel,Georgia,serif;font-size:24px;margin:14px 0 6px}
+#empty p{margin:0 auto 18px;max-width:42ch;color:var(--mut)}
+</style>
+<main class="band main">
+ <div class="wrap grid">
+  <section aria-label="Quests">
+   <p id="note" role="status" hidden></p>
+   <section id="inbox" hidden aria-labelledby="in-h"><h2 id="in-h">Posteingang <b id="in-n">0</b></h2><div id="in-l"></div></section>
+   <div id="skel"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+   <div id="list"></div>
+   <section id="shop" aria-labelledby="shop-h">
+    <style>
+    .shead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .shead h2{font-size:clamp(26px,3.4vw,34px)}
+    .shead p{margin:4px 0 0;color:var(--mut)}
+    .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+    .it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start;box-shadow:0 2px 0 var(--line)}
+    .it .pr{display:flex;align-items:center;gap:6px;font-size:24px;font-weight:700;color:var(--goldt)}
+    .it .pr .coin{width:24px;height:24px}
+    .it b{font-size:17px;overflow-wrap:anywhere}
+    .it p{margin:0;color:var(--mut);font-size:15px;overflow-wrap:anywhere}
+    .it .acts{margin-top:4px}
+    .it .lk2{background:none;border:0;padding:6px 0;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px}
+    #s-empty{border:2px dashed var(--line);border-radius:18px;padding:26px 18px;text-align:center}
+    #s-empty p{max-width:46ch;margin:0 auto 14px;color:var(--mut)}
+    .bh{font:700 20px/1.1 Cinzel,Georgia,serif;margin:26px 0 8px}
+    #s-buys{list-style:none;margin:0;padding:0}
+    #s-buys li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+    #s-buys small{display:block;color:var(--mut);font-size:13px}
+    #s-buys .ok{color:var(--plus);font-weight:600;font-size:14px}
+    </style>
+    <div class="shead"><div><h2 id="shop-h">Schatzkammer</h2><p id="s-bal">Hier tauscht ihr Gold gegen Belohnungen.</p></div><button type="button" class="btn gold" id="s-add" data-w><svg aria-hidden="true"><use href="#plus"/></svg>Belohnung hinzufügen</button></div>
+    <div class="items" id="s-items"></div>
+    <div id="s-empty" hidden><p>Noch keine Belohnungen. Legt gemeinsam fest, wofür sich Gold lohnt, zum Beispiel einen Homeoffice-Tag oder ein Mittagessen aufs Haus. Was es wirklich gibt, entscheidet ihr.</p><button type="button" class="btn blue" id="s-seed" data-w>Vorschläge übernehmen</button></div>
+    <h3 class="bh">Gekaufte Belohnungen</h3>
+    <ul id="s-buys"><li class="none">Noch nichts gekauft.</li></ul>
+   </section>
+   <div id="empty" hidden>
+    <svg viewBox="0 0 160 120" aria-hidden="true"><rect x="10" y="14" width="140" height="96" rx="8" fill="#445b6e"/><rect x="18" y="22" width="124" height="80" rx="4" fill="#2b4660"/><path d="M44 34h44l4 4v48H44z" fill="#f7f6f2" transform="rotate(-4 68 60)"/><path d="M96 42h30v40H96z" fill="#e6ebf0" transform="rotate(5 111 62)"/><path d="M52 48h28M52 56h22M52 64h26" stroke="#c4ced8" stroke-width="3" stroke-linecap="round" transform="rotate(-4 68 60)"/><circle cx="66" cy="36" r="4" fill="#d4b488"/><circle cx="111" cy="44" r="4" fill="#d4b488"/><rect x="4" y="108" width="152" height="8" rx="4" fill="#2b4660"/></svg>
+    <h3 id="e-h">Das Questbrett ist leer</h3>
+    <p id="e-p">Schreib die erste Quest aus, mit Frist, Schwierigkeit und Zielen.</p>
+    <button class="btn blue" id="e-b" type="button" data-w>Erste Quest ausschreiben</button>
+   </div>
+  </section>
+
+  <style>
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .panel h2{font-size:22px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:none;min-height:36px;padding:0 10px;font-size:14px;font-weight:600;color:var(--mut)}
+  .seg button[aria-pressed=true]{background:var(--blue2);color:#fff}
+  .panel ol,.panel ul{list-style:none;margin:0;padding:0}
+  #fame li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0}
+  #fame li+li,#book li+li{border-top:1px solid var(--line)}
+  .fav{position:relative}
+  #fame .av{width:38px;height:38px;font-size:13px}
+  #fame .lv{border-color:var(--card);min-width:22px;height:22px;font-size:12px;right:-6px;bottom:-5px}
+  #fame li:first-child .av{box-shadow:0 0 0 3px var(--gold)}
+  #fame b,#book b{display:block;font-weight:600;overflow-wrap:anywhere}
+  #fame small,#soon small,#book small{display:block;font-size:13px;color:var(--mut)}
+  #fame .bar{height:6px;margin-top:5px}
+  .fx{text-align:end;font-size:14px;white-space:nowrap}
+  .fx b{color:var(--goldt)}
+  #book li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;font-size:15px}
+  #book .p{color:var(--plus);font-weight:700}#book .m{color:var(--late);font-weight:700}
+  #soon button{display:flex;gap:10px;align-items:flex-start;width:100%;background:none;border:0;padding:8px 0;text-align:start;min-height:44px}
+  #soon li+li button{border-top:1px solid var(--line)}
+  #soon .gem{width:20px;height:20px;margin-top:2px}
+  #soon b{font-weight:600;overflow-wrap:anywhere}
+  .none{color:var(--mut);font-size:15px;padding:4px 0}
+  .tip{font-size:14px;color:var(--mut);margin:0 0 8px}
+  .tip a,.lk{color:var(--goldt);font-weight:600;text-underline-offset:3px}
+  .lk{background:none;border:0;padding:4px 0;text-decoration:underline;cursor:pointer;font-size:inherit}
+  </style>
+  <aside>
+   <section class="panel" aria-labelledby="fame-h">
+    <div class="ph"><h2 id="fame-h">Ruhmeshalle</h2><div class="seg" role="group" aria-label="Sortieren nach"><button type="button" id="fb-xp" aria-pressed="true">XP</button><button type="button" id="fb-gold" aria-pressed="false">Gold</button></div></div>
+    <ol id="fame"><li class="none">Noch keine Quest abgeschlossen.</li></ol>
+   </section>
+   <section class="panel" aria-labelledby="book-h">
+    <div class="ph"><h2 id="book-h">Handelsbuch</h2></div>
+    <ul id="book"><li class="none">Trag deinen Namen ein, dann siehst du hier deine Goldbewegungen.</li></ul>
+   </section>
+   <section class="panel" aria-labelledby="soon-h">
+    <div class="ph"><h2 id="soon-h">Demnächst fällig</h2></div>
+    <ul id="soon"><li class="none">Keine Fristen in Sicht.</li></ul>
+   </section>
+   <p class="tip">Gold und XP schätzt der Questlog beim Anlegen selbst: nach typischen Aufgaben aus allen Abteilungen (Postfach checken 1 Gold, Salescall gelegt 20 Gold, Hauptversammlung 80 Gold), nach Zahl der Ziele, Hauptquest und Frist. Wer den Wert von Hand ändert, bringt ihm etwas bei: Ähnliche Quests bekommen danach ähnliche Werte. XP sind etwa das 1,7-Fache des Golds. Jede Stufe braucht 25 XP mehr als die vorige.</p>
+   <p class="tip">Gold gibt es von der Gilde für erledigte Quests. Dazu kann man ein Kopfgeld aus der eigenen Börse aussetzen, beim Weiterleiten Gold dazulegen, Gold direkt senden und in der Schatzkammer gegen Belohnungen tauschen. Zugesagtes Gold bleibt reserviert, bis die Quest erledigt oder gelöscht ist.</p>
+   <p class="tip"><a href="widget.html" target="_blank" rel="noopener">Widget öffnen</a> · <button class="lk" id="exp" type="button">Datensicherung herunterladen</button> · <button class="lk" id="logout" type="button">Abmelden</button></p>
+  </aside>
+ </div>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(580px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 24px 70px rgba(8,16,28,.45)}
+dialog::backdrop{background:rgba(10,20,34,.55)}
+dialog form{padding:22px}
+dialog h2{font-size:26px;margin-bottom:14px}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld>label,.lg{font-weight:600;font-size:15px}
+.fld small{color:var(--mut);font-size:13px}
+.fld input,.fld select,.fld textarea{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);min-height:44px;width:100%}
+.fld input:disabled{opacity:.6}
+.fld textarea{resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{padding:0;margin-bottom:6px}
+.rars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:460px){.rars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rars input{position:absolute;opacity:0;pointer-events:none}
+.rars label{border:1px solid var(--line);border-radius:11px;padding:8px 6px;display:grid;justify-items:center;gap:2px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.rars label small{color:var(--mut);font-weight:500;font-size:13px}
+.rars .gem{width:22px;height:22px}
+.rars input:checked+label{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;background:color-mix(in srgb,currentColor 10%,transparent)}
+.rars input:focus-visible+label{outline:3px solid var(--gold);outline-offset:2px}
+.err{margin:0 0 12px;color:var(--late);font-weight:600;font-size:15px}
+.fld{align-content:start}
+.rew{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px 2px}
+.autoh{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.autoh span{color:var(--ink)}
+.dlgb{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,170%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 32px);background:#14202d;color:#f5f8fb;padding:10px 12px 10px 18px;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);transition:transform .25s;z-index:20;font-size:15px}
+#toast:not(.on){visibility:hidden;transition:transform .25s,visibility 0s .25s}
+#toast.on{transform:translate(-50%,0)}
+#toast.up{background:var(--gold);color:#1d1503;font-weight:600}
+#toast button{flex:none;background:none;border:0;color:var(--gold);font-weight:700;min-height:40px;padding:0 6px}
+#toast.up button{color:#14202d}
+.fab{display:none}
+@media(max-width:720px){.fab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--gold);color:#1d1503;box-shadow:0 8px 24px rgba(10,20,34,.35);z-index:10}.fab svg{width:26px;height:26px}#toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+</style>
+<button class="fab" id="fab" type="button" aria-label="Neue Quest" data-w><svg aria-hidden="true"><use href="#plus"/></svg></button>
+
+<dialog id="q-dlg" aria-labelledby="q-h">
+ <form id="q-form" novalidate>
+  <h2 id="q-h">Neue Quest</h2>
+  <div class="fld"><label for="f-title">Titel</label><input id="f-title" maxlength="140" required autocomplete="off" placeholder="z. B. Angebot für Kunde Müller schreiben"></div>
+  <div class="fld"><label for="f-desc">Beschreibung</label><textarea id="f-desc" rows="3" maxlength="2000" placeholder="Worum geht es, was ist das Ziel?"></textarea></div>
+  <div class="two">
+   <div class="fld"><label for="f-hero">Held</label><input id="f-hero" list="heroes" maxlength="40" autocomplete="off" placeholder="Noch offen"></div>
+   <div class="fld"><label for="f-due">Fällig am</label><input id="f-due" type="date"></div>
+  </div>
+  <div class="two">
+   <div class="fld"><label for="f-kind">Art</label><select id="f-kind"><option value="haupt">Hauptquest</option><option value="neben">Nebenquest</option></select></div>
+   <div class="fld"><label for="f-bounty">Kopfgeld in Gold</label><input id="f-bounty" type="number" min="0" step="1" inputmode="numeric" value="0"><small id="f-bh">Aus deiner Börse, zusätzlich zum Sold der Gilde.</small></div>
+  </div>
+  <div class="fld"><label for="f-goals">Ziele</label><textarea id="f-goals" rows="4" maxlength="3000" placeholder="Ein Ziel pro Zeile"></textarea><small>Jede Zeile wird ein abhakbares Ziel.</small></div>
+  <fieldset class="rew">
+   <legend class="lg">Belohnung</legend>
+   <p class="autoh" aria-live="polite"><span id="f-autot"></span> <button type="button" class="lk" id="f-autob" hidden>Wieder automatisch schätzen</button></p>
+   <div class="two">
+    <div class="fld"><label for="f-sold">Gold von der Gilde</label><input id="f-sold" type="number" min="1" max="500" step="1" inputmode="numeric"><small id="f-soldh"></small></div>
+    <div class="fld"><label for="f-dept">Abteilung</label><select id="f-dept"><option value="">Automatisch</option></select></div>
+   </div>
+  </fieldset>
+  <p class="err" id="f-err" hidden></p>
+  <div class="dlgb"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn blue" id="f-save">Quest speichern</button></div>
+ </form>
+</dialog>
+
+<dialog id="w-dlg" aria-labelledby="w-h">
+ <form id="w-form" novalidate>
+  <h2 id="w-h">Quest weiterleiten</h2>
+  <p class="mut" id="w-q"></p>
+  <div class="fld"><label for="w-to">An wen?</label><input id="w-to" list="heroes" maxlength="40" required autocomplete="off" placeholder="Name des Helden"><small>Die Quest erscheint dort im Posteingang, auf jedem Gerät, auf dem dieser Name eingetragen ist.</small></div>
+  <div class="fld"><label for="w-note">Nachricht</label><textarea id="w-note" rows="2" maxlength="300" placeholder="Kannst du das übernehmen?"></textarea></div>
+  <div class="fld"><label for="w-gold">Gold dazulegen</label><input id="w-gold" type="number" min="0" step="1" inputmode="numeric" value="0"><small id="w-gh"></small></div>
+  <p class="err" id="w-err" hidden></p>
+  <div class="dlgb"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn blue" id="w-save">Weiterleiten</button></div>
+ </form>
+</dialog>
+
+<dialog id="g-dlg" aria-labelledby="g-h">
+ <form id="g-form" novalidate>
+  <h2 id="g-h">Gold senden</h2>
+  <p class="mut" id="g-bal"></p>
+  <div class="two">
+   <div class="fld"><label for="g-to">An wen?</label><input id="g-to" list="heroes" maxlength="40" required autocomplete="off"></div>
+   <div class="fld"><label for="g-amt">Betrag in Gold</label><input id="g-amt" type="number" min="1" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="fld"><label for="g-note">Wofür?</label><input id="g-note" maxlength="120" autocomplete="off" placeholder="z. B. Danke fürs Einspringen"></div>
+  <p class="err" id="g-err" hidden></p>
+  <div class="dlgb"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn blue" id="g-save">Gold senden</button></div>
+ </form>
+</dialog>
+
+<dialog id="set-dlg" aria-labelledby="s-h">
+ <form id="s-form" novalidate>
+  <h2 id="s-h">Gilde und Held</h2>
+  <p id="s-msg" class="mut" hidden></p>
+  <div class="fld"><label for="s-me">Dein Heldenname</label><input id="s-me" list="heroes" maxlength="40" autocomplete="off"><small>Wird auf diesem Gerät gemerkt. Nimm auf jedem Gerät denselben Namen, dann landen weitergeleitete Quests, XP und Gold überall bei dir.</small></div>
+  <div class="fld" data-w><label for="s-guild">Name der Gilde</label><input id="s-guild" maxlength="60" autocomplete="off"><small>Den Namen sehen alle.</small></div>
+  <div class="dlgb"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn blue">Speichern</button></div>
+ </form>
+</dialog>
+<dialog id="i-dlg" aria-labelledby="i-h">
+ <form id="i-form" novalidate>
+  <h2 id="i-h">Belohnung hinzufügen</h2>
+  <div class="fld"><label for="i-name">Name</label><input id="i-name" maxlength="80" required autocomplete="off" placeholder="z. B. Homeoffice-Tag extra"></div>
+  <div class="two">
+   <div class="fld"><label for="i-price">Preis in Gold</label><input id="i-price" type="number" min="1" max="100000" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="fld"><label for="i-desc">Beschreibung</label><textarea id="i-desc" rows="2" maxlength="300" placeholder="Was gehört dazu, wer löst ein?"></textarea></div>
+  <p class="err" id="i-err" hidden></p>
+  <div class="dlgb"><button type="button" class="btn ghost" data-close>Abbrechen</button><button class="btn blue" id="i-save">Speichern</button></div>
+ </form>
+</dialog>
+<datalist id="heroes"></datalist>
+<div id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden>Rückgängig</button></div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const XP=[10,25,50,100],SOLD=[5,15,30,60],RN=['Gewöhnlich','Selten','Episch','Legendär'];
+const RANKS=[[20,'Legende'],[16,'Meister'],[13,'Champion'],[10,'Held'],[7,'Veteran'],[5,'Söldner'],[3,'Abenteurer'],[2,'Knappe'],[1,'Lehrling']];
+const PAL=['#b4472a','#2a74c9','#8a3fd1','#0f7f73','#c2306b','#8f6400','#445b6e'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const norm=s=>String(s||'').trim().toLowerCase();
+const same=(a,b)=>!!norm(a)&&norm(a)===norm(b);
+const hue=s=>{let h=0;for(const c of norm(s))h=(h*31+c.codePointAt(0))>>>0;return PAL[h%PAL.length]};
+const ini=s=>String(s).trim().split(/\s+/).map(w=>[...w][0]||'').join('').slice(0,2).toUpperCase()||'?';
+const pad=n=>String(n).padStart(2,'0');
+const isD=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fd=s=>pd(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const ft=ms=>new Date(ms).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+const fs=ms=>new Date(ms).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+const nf=n=>Number(n).toLocaleString('de-DE');
+const int=v=>Math.max(0,Math.min(1e6,Math.floor(+v||0)));
+const tierOf=g=>g<=5?0:g<=20?1:g<=49?2:3;
+const hasSold=x=>x&&x.sold!=null&&isFinite(+x.sold)&&+x.sold>0;
+const soldOf=x=>hasSold(x)?Math.max(1,Math.min(500,Math.round(+x.sold))):SOLD[Math.max(0,Math.min(3,x.rarity|0))];
+const xpOf=x=>hasSold(x)?Math.max(1,Math.round(soldOf(x)*5/3)):XP[Math.max(0,Math.min(3,x.rarity|0))];
+const rOf=x=>hasSold(x)?tierOf(soldOf(x)):Math.max(0,Math.min(3,x.rarity|0));
+const DEPTS=['Vertrieb','Marketing','IR & PR','Finanzen','Personal','IT','Büro','Führung','Allgemein'];
+// Typische Aufgaben quer durch die Abteilungen: [Abteilung, Gold, Bezeichnung, Stichwörter, Tätigkeit schlägt Gegenstand]
+const CATALOG=[
+ ['Vertrieb',1,'Postfach durchsehen',['postfach','inbox','mails checken','mails durchsehen','e-mails checken','mails lesen','mails sichten'],true],
+ ['Vertrieb',2,'E-Mails beantworten',['mails beantworten','mail beantworten','e-mail beantworten','e-mails beantworten'],true],
+ ['Vertrieb',3,'Rückruf',['rückruf','zurückrufen','anrufen','telefonat'],true],
+ ['Vertrieb',4,'CRM pflegen',['crm','kontakte pflegen','kontakt anlegen','lead eintragen']],
+ ['Vertrieb',6,'Leads recherchieren',['lead','leads']],
+ ['Vertrieb',8,'Kaltakquise',['kaltakquise','akquise','cold call','kaltanruf']],
+ ['Vertrieb',15,'Angebot erstellen',['angebot']],
+ ['Vertrieb',20,'Verkaufstermin gelegt',['salescall','sales call','sales-call','verkaufsgespräch','termin gelegt','termin vereinbart','demo-termin','meeting gebucht','erstgespräch','verkaufstermin']],
+ ['Vertrieb',25,'Kundentermin oder Pitch',['pitch','kundentermin','kundenpräsentation']],
+ ['Vertrieb',60,'Abschluss',['abschluss','deal','neukunde','neukunden','vertrag unterschrieben','auftrag gewonnen','mandat gewonnen']],
+ ['Marketing',5,'Social-Media-Beitrag',['linkedin','instagram','social media','social-media','tweet','posting']],
+ ['Marketing',15,'Newsletter',['newsletter']],
+ ['Marketing',15,'Website pflegen',['website','webseite','landingpage']],
+ ['Marketing',20,'Artikel oder Blog',['artikel','blogbeitrag','blog']],
+ ['Marketing',30,'Video oder Webinar',['video','webinar','podcast']],
+ ['Marketing',40,'Kampagne',['kampagne','campaign']],
+ ['Marketing',80,'Website-Relaunch',['relaunch','neue website','website-relaunch']],
+ ['IR & PR',3,'Korrektur lesen',['korrektur','korrekturlesen','gegenlesen'],true],
+ ['IR & PR',10,'Übersetzung',['übersetz','translation'],true],
+ ['IR & PR',20,'Pressemitteilung',['pressemitteilung','press release','news release','meldung']],
+ ['IR & PR',25,'Interview oder Analystencall',['interview','analystencall','analysten','investorengespräch']],
+ ['IR & PR',30,'Investorenpräsentation',['investorenpräsentation','factsheet','equity story']],
+ ['IR & PR',50,'Geschäfts- oder Quartalsbericht',['geschäftsbericht','quartalsbericht','halbjahresbericht']],
+ ['IR & PR',60,'Roadshow oder Konferenz',['roadshow','konferenz','messe']],
+ ['IR & PR',80,'Hauptversammlung oder Kapitalmaßnahme',['hauptversammlung','kapitalerhöhung','börsengang','ipo']],
+ ['Finanzen',2,'Belege ablegen',['ablegen','abheften','belege','beleg'],true],
+ ['Finanzen',3,'Reisekosten',['reisekosten','spesen']],
+ ['Finanzen',3,'Mahnung',['mahnung']],
+ ['Finanzen',4,'Rechnung schreiben',['rechnung']],
+ ['Finanzen',30,'Monatsabschluss oder Budget',['monatsabschluss','forecast','budget']],
+ ['Finanzen',80,'Jahresabschluss',['jahresabschluss','bilanz','steuererklärung','wirtschaftsprüfung']],
+ ['Personal',10,'Stellenanzeige',['stellenanzeige','jobanzeige']],
+ ['Personal',15,'Bewerbungs- oder Mitarbeitergespräch',['bewerbungsgespräch','vorstellungsgespräch','bewerber','mitarbeitergespräch']],
+ ['Personal',20,'Onboarding',['onboarding','einarbeitung']],
+ ['Personal',30,'Schulung oder Workshop',['schulung','training','workshop']],
+ ['IT',2,'Passwort zurücksetzen',['passwort','password'],true],
+ ['IT',3,'Update',['update','updates']],
+ ['IT',8,'Backup prüfen',['backup','datensicherung']],
+ ['IT',40,'Tool einführen',['einführen','einführung','implementier','integration']],
+ ['IT',50,'Migration oder Server',['migration','server','umstellung']],
+ ['Büro',1,'Küche oder Kaffee',['kaffee','spülmaschine','küche','pflanzen','blumen']],
+ ['Büro',2,'Post oder Bestellung',['briefe','bestellen','bestellung','büromaterial','paket']],
+ ['Büro',2,'Termin oder Raum buchen',['raum buchen','termin eintragen','kalender']],
+ ['Büro',5,'Reise buchen',['reise','hotel','flug','bahnticket']],
+ ['Büro',5,'Protokoll',['protokoll']],
+ ['Büro',30,'Event planen',['weihnachtsfeier','teamevent','sommerfest','event','feier']],
+ ['Führung',35,'Planung',['quartalsplanung','okr','planung','roadmap']],
+ ['Führung',40,'Strategie oder Konzept',['strategie','konzept']],
+ ['Allgemein',15,'Präsentation',['präsentation']],
+ ['Allgemein',10,'Recherche oder Analyse',['recherche','recherchieren','analyse','analysieren']],
+ ['Allgemein',10,'Bericht',['bericht','report','auswertung']]
+];
+const EASYV=['check','prüf','kurz','schnell','weiterleit','druck','kopier','unterschreib','hochlad','versend','verschick','bestätig','eintrag','erinner','nachfrag'];
+const MIDV=['erstell','vorbereit','organisier','entwickel','plan','schreib','konzipier','überarbeit','aufsetz'];
+const STOPW=new Set('der die das und oder für mit von zu im in am an auf aus bei den dem des ein eine einen einem einer ist sind wird werden noch mal bis vom zum zur über unter nach vor dass wie was wer wir ihr sie es ich du man nicht auch nur schon heute morgen bitte'.split(' '));
+const toks=t=>String(t||'').toLowerCase().split(/[^a-z0-9äöüß-]+/).filter(Boolean);
+const stemHit=(tk,flat,st)=>st.includes(' ')?flat.includes(st):tk.some(t=>st.length>=5?t.includes(st):t.startsWith(st));
+function estimate(f){
+ const why=[],title=String(f.title||''),desc=String(f.desc||''),gl=String(f.goals||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ const text=[title,desc,...gl].join(' '),tk=toks(text),flat=' '+tk.join(' ')+' ';
+ let best=null;
+ const rank=(c,len)=>(c[4]?1000:0)+len*10+c[1]/1000;
+ for(const c of CATALOG)for(const st of c[3])if(stemHit(tk,flat,st)&&(!best||rank(c,st.length)>best.k))best={c,len:st.length,k:rank(c,st.length)};
+ let g,dept='Allgemein';
+ if(best){g=best.c[1];dept=best.c[0];why.push(`${best.c[2]} (${best.c[1]} Gold)`)}
+ else if(tk.some(t=>MIDV.some(v=>t.startsWith(v)))){g=12;why.push('Aufgabe mit Aufwand')}
+ else if(tk.some(t=>EASYV.some(v=>t.startsWith(v)))){g=3;why.push('schnelle Aufgabe')}
+ else{g=8;why.push(title.trim()?'keine typische Aufgabe erkannt':'Grundwert')}
+ if(gl.length>=3){g*=Math.min(2,1+.1*(gl.length-2));why.push(`${gl.length} Ziele`)}
+ if(f.kind==='haupt'){g*=1.5;why.push('Hauptquest')}
+ if(desc.trim().length>280){g*=1.2;why.push('ausführliche Beschreibung')}
+ if(isD(f.due)){const n=Math.round((pd(f.due)-today())/864e5);if(n>=0&&n<=2&&gl.length>=3){g*=1.2;why.push('knappe Frist')}}
+ const L=learned(tk);
+ if(L){g=(g+2*L.avg)/3;why.push(`ähnlich wie „${String(L.ex.t).slice(0,40)}“ (${nf(L.ex.g)} Gold)`)}
+ return{gold:Math.max(1,Math.min(500,Math.round(g))),dept,why};
+}
+function learned(tk){
+ const words=new Set(tk.filter(t=>t.length>=4&&!STOPW.has(t)));if(!words.size)return null;
+ let sum=0,n=0,ex=null;
+ for(const[,x]of all()){
+  if(x.soldAuto!==false||!hasSold(x))continue;
+  const xw=new Set(toks(x.title).filter(t=>t.length>=4&&!STOPW.has(t)));let ov=0;
+  for(const wd of words)if(xw.has(wd))ov++;
+  if(ov){sum+=soldOf(x)*ov;n+=ov;if(!ex||ov>ex.ov)ex={ov,t:x.title,g:soldOf(x)}}
+ }
+ return n?{avg:sum/n,ex}:null;
+}
+const stOf=x=>x.status==='aktiv'||x.status==='erledigt'?x.status:'offen';
+const tipsOf=x=>Array.isArray(x.tips)?x.tips.filter(t=>t&&t.from&&int(t.g)>0):[];
+const fwdOf=x=>x.fwd&&typeof x.fwd==='object'&&x.fwd.to&&x.fwd.from?x.fwd:null;
+const bountyOf=x=>x.payer?int(x.bounty):0;
+const goldOf=x=>soldOf(x)+bountyOf(x)+tipsOf(x).reduce((s,t)=>s+int(t.g),0);
+const need=L=>50*(L-1)+12.5*(L-1)*(L-2);
+function lvl(xp){let L=1;while(L<99&&need(L+1)<=xp)L++;const a=need(L),b=need(L+1);return{L,cur:xp-a,span:b-a,left:b-xp,title:RANKS.find(r=>L>=r[0])[1]}}
+
+let Q=new Map(),T=new Map(),cfg={},state='loading',ro=false,EC=new Map(),seenIn=null;
+let df='',view='quests',S=new Map(),B=new Map(),itemEdit=null,autoSold=true,autoDept=true,tab=ls.get('ql-tab','open'),sort=ls.get('ql-sort','due'),fameBy=ls.get('ql-fame','xp'),q='',hf='',me=ls.get('ql-me',''),editing=null,fwdId=null,pending=null;
+const open=new Set(),els=new Map(),chain=new Map();
+const L=$('#list'),WG=$('#wg'),TOAST=$('#toast');
+const WIDGET=document.documentElement.dataset.view==='widget'||/\/widget(\.html)?\/?$/.test(location.pathname);
+let pipWin=null,swReg=null,seenGold=null;
+const setH=(el,h)=>{if(el&&el._h!==h){el.innerHTML=h;el._h=h}};
+const CFG=window.QUESTLOG_CONFIG||{};
+const CONFIGURED=/^https:\/\/\S+$/.test(CFG.url||'')&&!/HIER/.test((CFG.url||'')+(CFG.key||''))&&String(CFG.key||'').length>20&&/^[^@\s]+@[^@\s]+$/.test(CFG.teamEmail||'');
+let sb=null,chan=null;
+const toLogin=()=>lock('Bitte melde dich wieder an.');
+const canNotify=()=>'Notification' in window&&window.isSecureContext;
+const canAskNotify=()=>canNotify()&&Notification.permission==='default';
+const canPip=()=>'documentPictureInPicture' in window;
+const all=()=>[...Q].filter(([,x])=>x&&typeof x.title==='string'&&x.title);
+
+function econ(){
+ const E=new Map(),P=h=>{const k=norm(h);if(!E.has(k))E.set(k,{name:String(h).trim(),xp:0,gold:0,held:0,n:0});return E.get(k)};
+ for(const[,x]of all()){
+  const st=stOf(x),b=bountyOf(x);
+  if(b){const p=P(x.payer);p.gold-=b;if(st!=='erledigt')p.held+=b}
+  for(const t of tipsOf(x)){const p=P(t.from);p.gold-=int(t.g);if(st!=='erledigt')p.held+=int(t.g)}
+  const f=fwdOf(x);if(f&&int(f.g)){const p=P(f.from);p.gold-=int(f.g);p.held+=int(f.g)}
+  if(st==='erledigt'){const h=x.hero||x.doneBy;if(h){const o=P(h);o.xp+=xpOf(x);o.n++;o.gold+=goldOf(x)}}
+ }
+ for(const[,t]of T)if(t&&t.from&&t.to&&int(t.g)){P(t.from).gold-=int(t.g);P(t.to).gold+=int(t.g)}
+ for(const[,b]of B)if(b&&b.by&&int(b.price))P(b.by).gold-=int(b.price);
+ return E;
+}
+const mine=()=>me?(EC.get(norm(me))||{name:me,xp:0,gold:0,held:0,n:0}):{name:'',xp:0,gold:0,held:0,n:0};
+
+function dueInfo(x){
+ if(!isD(x.due))return null;
+ const n=Math.round((pd(x.due)-today())/864e5);
+ if(stOf(x)==='erledigt')return{t:'Frist '+fd(x.due),c:''};
+ if(n<0)return{t:n===-1?'seit gestern überfällig':`seit ${-n} Tagen überfällig`,c:'late'};
+ if(n===0)return{t:'heute fällig',c:'soon'};
+ if(n===1)return{t:'morgen fällig',c:'soon'};
+ if(n<7)return{t:`in ${n} Tagen fällig`,c:''};
+ return{t:'fällig '+fd(x.due),c:''};
+}
+
+function list(){
+ const F={open:x=>stOf(x)!=='erledigt',aktiv:x=>stOf(x)==='aktiv',offen:x=>stOf(x)==='offen',erledigt:x=>stOf(x)==='erledigt'};
+ let a=all().filter(([,x])=>(F[tab]||F.open)(x));
+ if(hf==='__me')a=a.filter(([,x])=>same(x.hero,me));
+ else if(hf==='__none')a=a.filter(([,x])=>!x.hero);
+ else if(hf)a=a.filter(([,x])=>same(x.hero,hf)||same(x.doneBy,hf));
+ if(df)a=a.filter(([,x])=>x.dept===df);
+ if(q){const s=q.toLowerCase();a=a.filter(([,x])=>[x.title,x.desc,x.hero,x.payer,...(x.goals||[]).map(g=>g&&g.t)].join(' ').toLowerCase().includes(s))}
+ const dv=x=>isD(x.due)?pd(x.due).getTime():9e15;
+ const C={due:(a,b)=>dv(a[1])-dv(b[1])||rOf(b[1])-rOf(a[1]),rar:(a,b)=>rOf(b[1])-rOf(a[1])||dv(a[1])-dv(b[1]),gold:(a,b)=>goldOf(b[1])-goldOf(a[1])||dv(a[1])-dv(b[1]),new:(a,b)=>(b[1].created||0)-(a[1].created||0)};
+ return a.sort(tab==='erledigt'&&sort==='due'?(a,b)=>(b[1].doneAt||0)-(a[1].doneAt||0):(C[sort]||C.due));
+}
+
+function card(id,x){
+ const r=rOf(x),st=stOf(x),ex=open.has(id),g=Array.isArray(x.goals)?x.goals:[],gd=g.filter(o=>o&&o.d).length,d=dueInfo(x),e=esc(id),f=fwdOf(x),b=bountyOf(x),tips=tipsOf(x);
+ const hero=x.hero?`<span class="hero"><span class="av" style="--c:${hue(x.hero)}">${esc(ini(x.hero))}</span>${esc(x.hero)}</span>`:`<span class="hero none">Noch nicht vergeben</span>`;
+ const main=st==='offen'?`<button type="button" class="btn blue" id="a-${e}" data-act="take" data-w>Annehmen</button>`
+  :st==='aktiv'?`<button type="button" class="btn gold${g.length&&gd===g.length?' ready':''}" id="a-${e}" data-act="done" data-w>Abschließen</button>`
+  :`<button type="button" class="btn ghost" id="a-${e}" data-act="reopen" data-w>Wieder öffnen</button>`;
+ let h=`<div class="top"><svg class="gem r${r}" aria-hidden="true"><use href="#gem"/></svg><div><h3><button type="button" class="tb" id="t-${e}" data-act="tog" aria-expanded="${ex}">${esc(x.title)}</button></h3><div class="meta"><span>${x.kind==='haupt'?'Hauptquest':'Nebenquest'}</span><span class="rar r${r}">${RN[r]}</span>${x.dept?`<span>${esc(x.dept)}</span>`:''}${d?`<span class="due ${d.c}">${d.t}</span>`:''}${f&&st!=='erledigt'?`<span class="due soon">an ${esc(f.to)} weitergeleitet</span>`:''}${st==='erledigt'&&x.doneAt?`<span>erledigt am ${ft(x.doneAt)}</span>`:''}</div></div><div class="rw"><span class="x">${st==='erledigt'?'':'+'}${xpOf(x)} XP</span><span class="g"><svg class="coin" aria-hidden="true"><use href="#coin"/></svg>${nf(goldOf(x))}</span></div></div>`;
+ if(g.length)h+=`<div class="prog"><div class="bar" role="progressbar" aria-label="Ziele erfüllt" aria-valuemin="0" aria-valuemax="${g.length}" aria-valuenow="${gd}"><i style="width:${gd/g.length*100}%"></i></div><span>${gd}/${g.length} Ziele</span></div>`;
+ h+=`<div class="foot">${hero}<div class="acts"><button type="button" class="btn ghost sm" id="d-${e}" data-act="tog" aria-expanded="${ex}">${ex?'Weniger':'Details'}</button>${main}</div></div>`;
+ if(ex){
+  h+=`<div class="det">${x.desc?`<p class="desc">${esc(x.desc)}</p>`:''}`;
+  if(g.length)h+=`<ul class="goals">${g.map((o,i)=>`<li><label><input type="checkbox" id="g-${e}-${i}" data-act="goal" data-i="${i}"${o&&o.d?' checked':''}${ro||st==='erledigt'?' disabled':''}><span>${esc(o&&o.t)}</span></label></li>`).join('')}</ul>`;
+  h+=`<p class="info">Belohnung: ${nf(soldOf(x))} Gold Sold der Gilde${b?`, ${nf(b)} Gold Kopfgeld von ${esc(x.payer)}`:''}${tips.map(t=>`, ${nf(int(t.g))} Gold von ${esc(t.from)}`).join('')}.</p>`;
+  if(f&&st!=='erledigt')h+=`<p class="info">${esc(f.from)} hat die Quest an ${esc(f.to)} weitergeleitet${int(f.g)?` und ${nf(int(f.g))} Gold dazugelegt`:''}. Sie wartet auf Annahme.</p>`;
+  h+=`<p class="info">Ausgeschrieben am ${x.created?ft(x.created):'–'}${x.creator?` von ${esc(x.creator)}`:''}${st==='erledigt'&&x.doneBy?` · abgeschlossen von ${esc(x.doneBy)}`:''}</p>`;
+  h+=`<div class="dacts" data-w><button type="button" class="btn ghost sm" id="e-${e}" data-act="edit">Bearbeiten</button>`;
+  if(st!=='erledigt')h+=`<button type="button" class="btn ghost sm" id="w-${e}" data-act="fwd">Weiterleiten</button>`;
+  if(f&&st!=='erledigt'&&same(f.from,me))h+=`<button type="button" class="btn ghost sm" id="u-${e}" data-act="unfwd">Weiterleitung zurückziehen</button>`;
+  if(st==='aktiv')h+=`<button type="button" class="btn ghost sm" id="p-${e}" data-act="drop">Zurückgeben</button>`;
+  if(st!=='erledigt')h+=`<button type="button" class="btn ghost sm danger" id="x-${e}" data-act="del">Löschen</button>`;
+  h+=`</div></div>`;
+ }
+ return h;
+}
+
+function renderList(){
+ const a=list(),keep=new Set(a.map(o=>o[0]));
+ for(const[id,el]of els)if(!keep.has(id)){el.remove();els.delete(id)}
+ a.forEach(([id,x],i)=>{
+  let el=els.get(id);
+  if(!el){el=document.createElement('article');el.dataset.id=id;els.set(id,el)}
+  const cls='q s-'+stOf(x),h=card(id,x);
+  if(el.className!==cls)el.className=cls;
+  if(el._h!==h){el.innerHTML=h;el._h=h}
+  if(L.children[i]!==el)L.insertBefore(el,L.children[i]||null);
+ });
+ const busy=state!=='ready'&&!Q.size;
+ $('#skel').hidden=!(state==='loading'&&!Q.size);
+ const em=$('#empty');em.hidden=busy||a.length>0;
+ if(!em.hidden){
+  const E={open:['Das Questbrett ist leer','Schreib die erste Quest aus, mit Frist, Schwierigkeit, Zielen und Gold.'],aktiv:['Gerade ist niemand unterwegs','Nimm eine verfügbare Quest an, dann erscheint sie hier.'],offen:['Keine Quests ausgeschrieben','Alles ist verteilt. Neue Aufgaben landen zuerst hier.'],erledigt:['Noch keine Heldentaten','Abgeschlossene Quests sammeln sich hier, samt XP und Gold.']};
+  const fl=q||hf,[t,p]=fl?['Keine Treffer','Mit diesen Filtern passt keine Quest.']:(E[tab]||E.open);
+  $('#e-h').textContent=t;$('#e-p').textContent=p;
+  const b=$('#e-b');b.textContent=fl?'Filter zurücksetzen':'Neue Quest ausschreiben';b.dataset.mode=fl?'reset':'new';b.toggleAttribute('data-w',!fl);
+ }
+}
+
+function inboxItems(){return me?all().filter(([,x])=>{const f=fwdOf(x);return f&&same(f.to,me)&&stOf(x)!=='erledigt'}).sort((a,b)=>(b[1].fwd.at||0)-(a[1].fwd.at||0)):[]}
+function badge(n){try{const p=n>0?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function notify(title,body){
+ if(!canNotify()||Notification.permission!=='granted')return;
+ if(!document.hidden&&document.hasFocus())return;
+ const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:'ql-'+Date.now(),data:{url:location.pathname}};
+ try{if(swReg)swReg.showNotification(title,o).catch(()=>{});else new Notification(title,o)}catch(e){}
+}
+async function askNotify(){try{await Notification.requestPermission()}catch(e){}renderAll();if(canNotify()&&Notification.permission==='granted')toast('Benachrichtigungen sind an. Du bekommst eine Meldung bei neuen Quests im Posteingang und bei Gold.')}
+function checkGold(){
+ if(!me){seenGold=null;return}
+ const got=[...T].filter(([,t])=>t&&same(t.to,me)&&int(t.g)),ids=new Set(got.map(([id])=>id));
+ if(seenGold&&state==='ready'){const nw=got.filter(([id])=>!seenGold.has(id));if(nw.length){const t=nw[0][1],msg=nw.length>1?`Du hast ${nw.length} Goldsendungen bekommen.`:`${t.from} hat dir ${nf(int(t.g))} Gold gesendet${t.note?': '+t.note:''}.`;toast(msg);notify('Gold erhalten',msg)}}
+ if(state==='ready')seenGold=ids;
+}
+function renderWidget(){
+ const q=s=>WG.querySelector(s),m=mine(),v=lvl(m.xp);
+ q('#wd-me').hidden=!!me;q('#wd-body').hidden=!me;
+ q('#wd-name').textContent=me||'Questlog';
+ q('#wd-rank').textContent=me?`Stufe ${v.L} · ${v.title} · ${nf(m.xp)} XP`:'Trag deinen Namen ein';
+ const av=q('#wd-av');av.textContent=me?ini(me):'?';av.style.setProperty('--c',me?hue(me):'#445b6e');
+ q('#wd-lv').textContent=v.L;q('#wd-bar').style.width=(me?v.cur/v.span*100:0)+'%';
+ q('#wd-gold').textContent=nf(m.gold);
+ setH(q('#wd-in'),inboxItems().map(([id,x])=>{const f=x.fwd,e=esc(id);return `<div class="wi"><b>${esc(x.title)}</b><small>Von ${esc(f.from)}${f.note?': '+esc(f.note):''} · ${nf(goldOf(x)+int(f.g))} Gold</small><div class="acts"><button type="button" class="btn gold sm" id="wia-${e}" data-wact="acc" data-id="${e}">Annehmen</button><button type="button" class="btn ghost sm" id="wid-${e}" data-wact="dec" data-id="${e}">Ablehnen</button></div></div>`}).join(''));
+ const dv=x=>isD(x.due)?pd(x.due).getTime():9e15;
+ const my=all().filter(([,x])=>stOf(x)==='aktiv'&&same(x.hero,me)).sort((a,b)=>dv(a[1])-dv(b[1]));
+ q('#wd-cnt').textContent=my.length||'';
+ setH(q('#wd-list'),my.length?my.map(([id,x])=>{const d=dueInfo(x),e=esc(id),r=rOf(x);return `<li><svg class="gem r${r}" aria-hidden="true"><use href="#gem"/></svg><div><b>${esc(x.title)}</b><small>${d?`<span class="due ${d.c}">${d.t}</span> · `:''}+${xpOf(x)} XP · ${nf(goldOf(x))} Gold</small></div><button type="button" class="btn gold" id="wdn-${e}" data-wact="done" data-id="${e}">Erledigt</button></li>`}).join(''):'<li class="wnone">Gerade keine angenommenen Quests. Leg unten eine an oder nimm im Questlog eine an.</li>');
+ const n=all().filter(([,x])=>stOf(x)==='offen').length;
+ q('#wd-avail').textContent=n?`${n} ${n===1?'Quest ist':'Quests sind'} im Questlog verfügbar.`:'';
+ q('#wd-pip').hidden=!canPip();q('#wd-pip').textContent=pipWin?'Zurück ins Fenster':'Immer im Vordergrund';
+ q('#wd-not').hidden=!canAskNotify();
+}
+async function pinWidget(){
+ if(pipWin){pipWin.close();return}
+ if(!canPip())return;
+ try{
+  const pw=await window.documentPictureInPicture.requestWindow({width:380,height:600});
+  pipWin=pw;const d=pw.document;
+  d.documentElement.lang='de';d.title='Quest-Widget';
+  for(const n of document.querySelectorAll('style,link[rel=stylesheet]'))d.head.append(n.cloneNode(true));
+  d.body.className='w';
+  d.body.append($('#sprite').cloneNode(true),$('#heroes').cloneNode(true),WG);WG.append(TOAST);
+  pw.addEventListener('pagehide',()=>{pipWin=null;if(WIDGET){document.body.append(WG);WG.append(TOAST)}else{document.body.append(WG,TOAST)}renderAll()});
+  renderAll();
+ }catch(e){pipWin=null;toast('Das schwebende Fenster lässt sich in diesem Browser nicht öffnen.')}
+}
+function renderInbox(){
+ const items=inboxItems();badge(items.length);
+ $('#inbox').hidden=!items.length;$('#in-n').textContent=items.length;
+ const inn=$('#pc-inn');inn.textContent=items.length;inn.classList.toggle('z',!items.length);
+ document.title=items.length?`(${items.length}) Questlog`:'Questlog';
+ const html=items.map(([id,x])=>{const f=x.fwd,r=rOf(x),d=dueInfo(x),e=esc(id),extra=int(f.g);return `<article class="ib"><svg class="gem r${r}" aria-hidden="true"><use href="#gem"/></svg><div><b>${esc(x.title)}</b><p class="mut">${esc(f.from)} leitet dir diese Quest weiter${d?` · <span class="due ${d.c}">${d.t}</span>`:''}</p>${f.note?`<q>${esc(f.note)}</q>`:''}<p>Belohnung: +${xpOf(x)} XP und ${nf(goldOf(x)+extra)} Gold${extra?`, davon ${nf(extra)} von ${esc(f.from)} dazugelegt`:''}</p></div><div class="acts" data-w><button type="button" class="btn gold sm" id="ia-${e}" data-iact="acc" data-id="${e}">Annehmen</button><button type="button" class="btn ghost sm" id="id-${e}" data-iact="dec" data-id="${e}">Ablehnen</button></div></article>`}).join('');
+ const box=$('#in-l');if(box._h!==html){box.innerHTML=html;box._h=html}
+ const ids=new Set(items.map(([id,x])=>id+':'+(x.fwd.at||0)));
+ if(seenIn&&state==='ready'){const nw=items.filter(([id,x])=>!seenIn.has(id+':'+(x.fwd.at||0)));if(nw.length){const msg=nw.length>1?`${nw.length} neue Quests im Posteingang`:`Neue Quest von ${nw[0][1].fwd.from}: „${nw[0][1].title}“`;toast(msg);notify('Neue Quest im Posteingang',msg)}}
+ if(state==='ready')seenIn=ids;
+}
+
+function renderHead(){
+ const xs=all().map(o=>o[1]),wk=Date.now()-7*864e5,t0=today();
+ const n={aktiv:0,offen:0,erledigt:0,late:0,done:0};
+ for(const x of xs){const s=stOf(x);n[s]++;if(s!=='erledigt'&&isD(x.due)&&pd(x.due)<t0)n.late++;if(s==='erledigt'&&(x.doneAt||0)>wk)n.done++}
+ const ok=state==='ready'||Q.size;
+ $('#n-aktiv').textContent=ok?n.aktiv:'–';$('#n-offen').textContent=ok?n.offen:'–';
+ $('#n-late').textContent=ok?n.late:'–';$('#n-late').classList.toggle('hot',n.late>0);$('#n-done').textContent=ok?n.done:'–';
+ $('#c-open').textContent=n.aktiv+n.offen;$('#c-aktiv').textContent=n.aktiv;$('#c-offen').textContent=n.offen;$('#c-erledigt').textContent=n.erledigt;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+ $('#guild').textContent=(cfg.guild&&String(cfg.guild).trim())||'Unsere Gilde';
+ const m=mine(),v=lvl(m.xp);
+ $('#pc-name').textContent=me||'Wer bist du?';
+ $('#pc-av').textContent=me?ini(me):'?';$('#pc-av').style.setProperty('--c',me?hue(me):'#445b6e');
+ $('#pc-lv').textContent=v.L;$('#pc-rank').textContent=me?`Stufe ${v.L} · ${v.title}`:'';
+ $('#pc-bar').style.width=(me?v.cur/v.span*100:0)+'%';
+ $('#pc-xp').textContent=me?`${nf(m.xp)} XP · noch ${nf(v.left)} XP bis Stufe ${v.L+1}`:'Trag deinen Namen ein, dann sammelst du XP, Stufen und Gold.';
+ $('#pc-gold').textContent=nf(m.gold);
+ $('#pc-held').textContent=m.held?`Gold, ${nf(m.held)} reserviert`:'Gold verfügbar';
+ $('#pc-set').textContent=me?'Name ändern':'Namen eintragen';
+ $('#pc-not').hidden=!canAskNotify();$('#pc-pip').hidden=!canPip();$('#pc-pip').textContent=pipWin?'Widget lösen':'Widget anheften';
+ const hs=[...new Map(xs.flatMap(x=>[x.hero,x.doneBy,x.payer,fwdOf(x)?.to,fwdOf(x)?.from]).concat([...T.values()].flatMap(t=>[t&&t.from,t&&t.to])).concat(me?[me]:[]).filter(v=>typeof v==='string'&&v.trim()).map(v=>[norm(v),v.trim()])).values()].sort((a,b)=>a.localeCompare(b,'de'));
+ const dsel=$('#df'),dopt=`<option value="">Alle Abteilungen</option>${DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('')}`;if(dsel._h!==dopt){dsel.innerHTML=dopt;dsel._h=dopt;dsel.value=df}
+ const fdo=$('#f-dept');if(!fdo._h){fdo.innerHTML='<option value="">Automatisch</option>'+DEPTS.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');fdo._h=1}
+ const sel=$('#hf'),opt=`<option value="">Alle Helden</option>${me?'<option value="__me">Meine Quests</option>':''}<option value="__none">Ohne Held</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}`;
+ if(sel._h!==opt){sel.innerHTML=opt;sel._h=opt}
+ sel.value=hf;if(sel.value!==hf){hf='';sel.value=''}
+ const dl=$('#heroes'),dh=hs.map(h=>`<option value="${esc(h)}">`).join('');if(dl._h!==dh){dl.innerHTML=dh;dl._h=dh}
+ document.body.classList.toggle('ro',ro);
+}
+
+function ledger(){
+ if(!me)return[];const Lg=[];
+ for(const[,x]of all()){
+  const st=stOf(x),t=x.title,f=fwdOf(x);
+  if(bountyOf(x)&&same(x.payer,me))Lg.push({at:x.created||0,g:-bountyOf(x),t:`Kopfgeld für „${t}“`});
+  for(const tp of tipsOf(x))if(same(tp.from,me))Lg.push({at:tp.at||x.updated||0,g:-int(tp.g),t:`Dazugelegt für „${t}“`});
+  if(f&&int(f.g)&&same(f.from,me))Lg.push({at:f.at||0,g:-int(f.g),t:`Reserviert für ${f.to}: „${t}“`});
+  if(st==='erledigt'&&same(x.hero||x.doneBy,me))Lg.push({at:x.doneAt||0,g:goldOf(x),t:`Belohnung für „${t}“`});
+ }
+ for(const[,tr]of T){if(!tr||!int(tr.g))continue;const nt=tr.note?`: ${tr.note}`:'';if(same(tr.from,me))Lg.push({at:tr.at||0,g:-int(tr.g),t:`An ${tr.to}${nt}`});if(same(tr.to,me))Lg.push({at:tr.at||0,g:int(tr.g),t:`Von ${tr.from}${nt}`})}
+ for(const[,b]of B)if(b&&same(b.by,me)&&int(b.price))Lg.push({at:b.at||0,g:-int(b.price),t:`Gekauft: ${b.name}`});
+ return Lg.sort((a,b)=>b.at-a.at).slice(0,8);
+}
+
+function renderSide(){
+ const rows=[...EC.values()].filter(o=>o.xp||o.gold).sort(fameBy==='gold'?(a,b)=>b.gold-a.gold||b.xp-a.xp:(a,b)=>b.xp-a.xp||b.gold-a.gold);
+ $('#fb-xp').setAttribute('aria-pressed',fameBy==='xp');$('#fb-gold').setAttribute('aria-pressed',fameBy==='gold');
+ $('#fame').innerHTML=rows.length?rows.map(o=>{const v=lvl(o.xp);return `<li><span class="fav"><span class="av" style="--c:${hue(o.name)}">${esc(ini(o.name))}</span><span class="lv">${v.L}</span></span><div><b>${esc(o.name)}</b><small>Stufe ${v.L} · ${v.title} · ${o.n} ${o.n===1?'Quest':'Quests'}</small><div class="bar" role="progressbar" aria-label="Fortschritt zur nächsten Stufe" aria-valuemin="0" aria-valuemax="${v.span}" aria-valuenow="${v.cur}"><i style="width:${v.cur/v.span*100}%"></i></div></div><div class="fx">${nf(o.xp)} XP<br><b>${nf(o.gold)} Gold</b></div></li>`}).join(''):'<li class="none">Noch keine Quest abgeschlossen.</li>';
+ const lg=ledger();
+ $('#book').innerHTML=!me?'<li class="none">Trag deinen Namen ein, dann siehst du hier deine Goldbewegungen.</li>':lg.length?lg.map(o=>`<li><div><b>${esc(o.t)}</b>${o.at?`<small>${fs(o.at)}</small>`:''}</div><span class="${o.g<0?'m':'p'}">${o.g<0?'−':'+'}${nf(Math.abs(o.g))}</span></li>`).join(''):'<li class="none">Noch keine Goldbewegungen.</li>';
+ const up=all().filter(([,x])=>stOf(x)!=='erledigt'&&isD(x.due)).sort((a,b)=>pd(a[1].due)-pd(b[1].due)).slice(0,6);
+ $('#soon').innerHTML=up.length?up.map(([id,x])=>{const d=dueInfo(x);return `<li><button type="button" data-go="${esc(id)}"><svg class="gem r${rOf(x)}" aria-hidden="true"><use href="#gem"/></svg><span><b>${esc(x.title)}</b><small class="due ${d.c}">${d.t}${x.hero?' · '+esc(x.hero):''}</small></span></button></li>`}).join(''):'<li class="none">Keine Fristen in Sicht.</li>';
+}
+const SEED=[['Kaffee ausgegeben bekommen',30,'Jemand aus dem Team holt dir deinen Lieblingskaffee.'],['Musikwunsch im Büro',40,'Einen Tag lang bestimmst du die Musik.'],['Parkplatz der Woche',80,'Der beste Parkplatz gehört eine Woche dir.'],['Früher Feierabend',120,'Eine Stunde früher gehen, nach Absprache.'],['Mittagessen aufs Haus',150,'Ein Mittagessen auf Firmenkosten.'],['Homeoffice-Tag extra',200,'Ein zusätzlicher Tag im Homeoffice, nach Absprache.'],['Tag ohne Meetings',250,'Ein ganzer Tag ohne Termine im Kalender.'],['Halber Tag frei',400,'Ein halber Tag frei, nach Absprache.']];
+function setView(v){view=v==='shop'?'shop':'quests';document.body.classList.toggle('shop',view==='shop');$('#v-q').setAttribute('aria-selected',view==='quests');$('#v-s').setAttribute('aria-selected',view==='shop');renderAll()}
+function renderShop(){
+ const m=mine(),items=[...S].filter(([,x])=>x&&x.name).sort((a,b)=>int(a[1].price)-int(b[1].price));
+ $('#s-bal').textContent=me?`Du hast ${nf(m.gold)} Gold verfügbar.`:'Trag deinen Namen ein, dann kannst du einkaufen.';
+ $('#s-empty').hidden=!!items.length||state!=='ready';
+ setH($('#s-items'),items.map(([id,x])=>{const p=int(x.price),e=esc(id),lack=p-m.gold;return `<article class="it"><span class="pr"><svg class="coin" aria-hidden="true"><use href="#coin"/></svg>${nf(p)}</span><b>${esc(x.name)}</b>${x.desc?`<p>${esc(x.desc)}</p>`:''}<div class="acts" data-w><button type="button" class="btn ${lack>0||!me?'ghost':'gold'} sm" id="buy-${e}" data-sact="buy" data-id="${e}"${lack>0||!me?' disabled':''}>${!me?'Erst Namen eintragen':lack>0?`Noch ${nf(lack)} Gold`:'Kaufen'}</button></div><div data-w><button type="button" class="lk2" id="ied-${e}" data-sact="edit" data-id="${e}">Bearbeiten</button> <button type="button" class="lk2" id="idel-${e}" data-sact="del" data-id="${e}">Entfernen</button></div></article>`}).join(''));
+ const buys=[...B].filter(([,b])=>b&&b.name).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,40);
+ setH($('#s-buys'),buys.length?buys.map(([id,b])=>{const e=esc(id);return `<li><span class="av" style="--c:${hue(b.by)}">${esc(ini(b.by))}</span><div><b>${esc(b.by)}: ${esc(b.name)}</b><small>${b.at?fs(b.at)+' · ':''}${nf(int(b.price))} Gold${b.done&&b.doneAt?` · eingelöst am ${fs(b.doneAt)}`:''}</small></div>${b.done?'<span class="ok">Eingelöst</span>':`<div class="acts" data-w><button type="button" class="btn ghost sm" id="bok-${e}" data-sact="redeem" data-id="${e}">Eingelöst</button>${same(b.by,me)?`<button type="button" class="btn ghost sm" id="bun-${e}" data-sact="cancel" data-id="${e}">Stornieren</button>`:''}</div>`}</li>`}).join(''):'<li class="none">Noch nichts gekauft.</li>');
+}
+function openItem(id){
+ itemEdit=id||null;const x=id?S.get(id):null;
+ $('#i-h').textContent=x?'Belohnung bearbeiten':'Belohnung hinzufügen';showErr('#i-err','');
+ $('#i-name').value=x?x.name:'';$('#i-price').value=x?int(x.price):'';$('#i-desc').value=x?x.desc||'':'';
+ $('#i-dlg').showModal();$('#i-name').focus();
+}
+function renderAll(){
+ const act=document.activeElement&&document.activeElement.id;
+ EC=econ();renderHead();renderInbox();checkGold();
+ if(WIDGET||pipWin)renderWidget();
+ if(!WIDGET){renderList();renderSide();if(view==='shop')renderShop()}
+ if(act&&document.activeElement?.id!==act)document.getElementById(act)?.focus({preventScroll:true});
+}
+
+function note(t){const n=$('#note');n.textContent=t||'';n.hidden=!t}
+let tt;
+function toast(msg,undo,up){
+ const t=TOAST,b=t.querySelector('button');t.querySelector('span').textContent=msg;t.classList.toggle('up',!!up);
+ b.hidden=!undo;b.onclick=()=>{t.classList.remove('on');if(undo)undo()};
+ t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),up?8000:6500);
+}
+function fail(e){
+ const c=e&&e.code;
+ if(c==='auth')return toLogin();
+ if(c==='quota_exceeded')toast('Der Speicher ist voll. Lösche alte Quests, um neue anzulegen.');
+ else if(c==='bad')toast('Das ließ sich nicht speichern.');
+ else toast('Speichern hat nicht geklappt. Prüf die Internetverbindung.');
+ refresh();
+}
+function w(key,fn){
+ const run=async()=>{try{await fn()}catch(e){const c=e&&e.code;if(c&&c!=='unavailable')fail(e);else{await new Promise(r=>setTimeout(r,500+Math.random()*900));try{await fn()}catch(e2){fail(e2)}}}};
+ const p=(chain.get(key)||Promise.resolve()).then(run);chain.set(key,p);return p;
+}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const COLMAP=()=>({quests:Q,trades:T,shop:S,buys:B});
+function errCode(error,status){
+ if(!error)return null;const st=status||error.status||0,code=String(error.code||''),msg=String(error.message||'');
+ if(st===401||code==='PGRST301'||code==='42501'||/jwt/i.test(msg))return 'auth';
+ if(code==='23514'||code==='22P02'||st===400||st===404)return 'bad';
+ return 'unavailable';
+}
+function api(o){return w(o.col+'/'+o.id,async()=>{
+ if(!sb)throw{code:'unavailable'};
+ let r;
+ if(o.op==='set')r=await sb.from('docs').upsert({col:o.col,id:o.id,data:o.data},{onConflict:'col,id'});
+ else if(o.op==='update'){r=await sb.rpc('patch_doc',{p_col:o.col,p_id:o.id,p_data:o.data});if(!r.error&&r.data===false)r={error:{message:'Eintrag nicht gefunden'},status:404}}
+ else r=await sb.from('docs').delete().eq('col',o.col).eq('id',o.id);
+ const c=errCode(r.error,r.status);if(c)throw{code:c};
+})}
+function put(c,id,data){const M=COLMAP()[c];if(M)M.set(id,data);renderAll();api({op:'set',col:c,id,data})}
+function patchC(c,id,part){const M=COLMAP()[c];if(M&&M.has(id))M.set(id,{...M.get(id),...part});renderAll();api({op:'update',col:c,id,data:part})}
+function patch(id,part){patchC('quests',id,part)}
+function del(c,id){const M=COLMAP()[c];if(M)M.delete(id);renderAll();api({op:'delete',col:c,id})}
+function needMe(msg,then){if(me)return false;pending=then;openSet(msg);return true}
+
+function act(a,id,x){
+ if(a==='tog'){open.has(id)?open.delete(id):open.add(id);renderList();return}
+ if(ro)return;
+ const now=Date.now(),r=rOf(x);
+ if(a==='take'){
+  const h=x.hero||me;if(!h&&needMe('Sag zuerst, wer du bist, dann nimmst du die Quest an.',()=>{const y=Q.get(id);if(y)act('take',id,y)}))return;
+  patch(id,{status:'aktiv',hero:h,fwd:null,updated:now});toast(`${h} hat „${x.title}“ angenommen.`);
+ }else if(a==='done'){
+  const h=x.hero||me;if(!h&&needMe('Sag zuerst, wer du bist, damit XP und Gold bei dir landen.',()=>{const y=Q.get(id);if(y)act('done',id,y)}))return;
+  const prev={status:stOf(x),doneAt:x.doneAt??null,doneBy:x.doneBy||'',hero:x.hero||'',fwd:fwdOf(x)};
+  const before=(EC.get(norm(h))||{xp:0}).xp,a1=lvl(before),a2=lvl(before+xpOf(x));
+  patch(id,{status:'erledigt',hero:h,doneAt:now,doneBy:me||h,fwd:null,updated:now});
+  const base=`+${xpOf(x)} XP und +${nf(goldOf(x))} Gold für ${h}`;
+  if(a2.L>a1.L)toast(`Stufenaufstieg! ${h} ist jetzt Stufe ${a2.L}: ${a2.title}. ${base}`,()=>patch(id,prev),true);
+  else toast(`Quest abgeschlossen: ${base}`,()=>patch(id,prev));
+ }else if(a==='reopen'){patch(id,{status:x.hero?'aktiv':'offen',doneAt:null,doneBy:'',updated:now});toast('Quest wieder geöffnet. XP und Gold werden zurückgebucht.')}
+ else if(a==='drop'){const prev={status:stOf(x),hero:x.hero||''};patch(id,{status:'offen',hero:'',updated:now});toast('Quest zurückgegeben.',()=>patch(id,prev))}
+ else if(a==='edit')openForm(id);
+ else if(a==='fwd'){if(needMe('Sag zuerst, wer du bist, dann leitest du die Quest weiter.',()=>{if(Q.get(id))openFwd(id)}))return;openFwd(id)}
+ else if(a==='unfwd'){const prev=fwdOf(x);patch(id,{fwd:null,updated:now});toast('Weiterleitung zurückgezogen.',()=>patch(id,{fwd:prev}))}
+ else if(a==='del'){const keep={...x};open.delete(id);del('quests',id);toast(`„${x.title}“ gelöscht.${bountyOf(x)?' Das Kopfgeld geht zurück.':''}`,()=>put('quests',id,keep))}
+}
+function inboxAct(a,id){
+ const x=Q.get(id),f=x&&fwdOf(x);if(!f||ro)return;const now=Date.now();
+ if(a==='acc'){const tips=tipsOf(x).map(t=>({from:t.from,g:int(t.g),at:t.at||0}));if(int(f.g))tips.push({from:f.from,g:int(f.g),at:now});patch(id,{hero:me,status:'aktiv',fwd:null,tips,updated:now});open.add(id);toast(`Quest angenommen: „${x.title}“`)}
+ else{patch(id,{fwd:null,updated:now});toast(`Abgelehnt. ${f.from} sieht, dass die Weiterleitung nicht mehr offen ist.`)}
+}
+
+function showErr(id,t){const p=$(id);p.textContent=t||'';p.hidden=!t;return !!t}
+function readForm(){return{title:$('#f-title').value,desc:$('#f-desc').value,kind:$('#f-kind').value,hero:$('#f-hero').value,due:$('#f-due').value,goals:$('#f-goals').value,bounty:$('#f-bounty').value,sold:$('#f-sold').value,dept:$('#f-dept').value}}
+function fillForm(f){$('#f-title').value=f.title||'';$('#f-desc').value=f.desc||'';$('#f-kind').value=f.kind==='haupt'?'haupt':'neben';$('#f-hero').value=f.hero||'';$('#f-due').value=isD(f.due)?f.due:'';$('#f-goals').value=f.goals||'';$('#f-bounty').value=int(f.bounty);$('#f-sold').value=f.sold||'';$('#f-dept').value=DEPTS.includes(f.dept)?f.dept:''}
+function soldHint(){const g=Math.max(1,Math.min(500,int($('#f-sold').value)||1));$('#f-soldh').textContent=`${nf(Math.round(g*5/3))} XP · ${RN[tierOf(g)]}`}
+function autoUpdate(){
+ const e=estimate(readForm()),t=$('#f-autot'),b=$('#f-autob');
+ if(autoSold){$('#f-sold').value=e.gold;t.textContent=`Geschätzt: ${e.gold} Gold${autoDept?`, ${e.dept}`:''} – ${e.why.join(', ')}.`;b.hidden=true}
+ else{t.textContent=`Von Hand festgelegt. Die Schätzung wäre ${e.gold} Gold.`;b.hidden=false}
+ soldHint();
+}
+function bountyHint(){
+ const x=editing&&Q.get(editing),fb=$('#f-bounty'),m=mine();
+ if(x&&x.payer&&!same(x.payer,me)){fb.disabled=true;$('#f-bh').textContent=`Kopfgeld von ${x.payer}, nur ${x.payer} kann es ändern.`;return}
+ if(x&&stOf(x)==='erledigt'){fb.disabled=true;$('#f-bh').textContent='Die Quest ist erledigt, das Gold ist ausgezahlt.';return}
+ fb.disabled=false;
+ $('#f-bh').textContent=me?`Aus deiner Börse: ${nf(m.gold)} Gold verfügbar. Die Gilde zahlt zusätzlich Sold.`:'Für ein Kopfgeld trag zuerst deinen Namen ein.';
+}
+function openForm(id){
+ editing=id||null;const x=id?Q.get(id):null;
+ $('#q-h').textContent=x?'Quest bearbeiten':'Neue Quest';showErr('#f-err','');
+ fillForm(x?{title:x.title,desc:x.desc,kind:x.kind,hero:x.hero,due:x.due,goals:(x.goals||[]).map(g=>g&&g.t).filter(Boolean).join('\n'),sold:soldOf(x),bounty:bountyOf(x),dept:x.deptAuto===false?x.dept:''}:{kind:'neben',hero:'',bounty:0});
+ autoSold=x?x.soldAuto===true:true;autoDept=!x||x.deptAuto!==false;
+ bountyHint();autoUpdate();
+ const d=$('#q-dlg');if(!d.open)d.showModal();$('#f-title').focus();
+}
+function openFwd(id){
+ const x=Q.get(id);if(!x)return;fwdId=id;const f=fwdOf(x),m=mine(),back=f&&same(f.from,me)?int(f.g):0;
+ $('#w-q').textContent=`„${x.title}“ wird der gewählten Person im Posteingang angeboten. Sie kann annehmen oder ablehnen.`;
+ $('#w-to').value='';$('#w-note').value='';$('#w-gold').value=0;showErr('#w-err','');
+ $('#w-gh').textContent=`Optional, aus deiner Börse: ${nf(m.gold+back)} Gold verfügbar. Das Gold geht an die Person, die die Quest erledigt.`;
+ $('#w-dlg').showModal();$('#w-to').focus();
+}
+function openGold(){
+ if(needMe('Sag zuerst, wer du bist, dann kannst du Gold senden.',openGold))return;
+ $('#g-bal').textContent=`Du hast ${nf(mine().gold)} Gold verfügbar.`;
+ $('#g-to').value='';$('#g-amt').value='';$('#g-note').value='';showErr('#g-err','');
+ $('#g-dlg').showModal();$('#g-to').focus();
+}
+function openSet(msg){
+ $('#s-msg').textContent=msg||'';$('#s-msg').hidden=!msg;$('#s-me').value=me;$('#s-guild').value=cfg.guild||'';
+ const d=$('#set-dlg');if(!d.open)d.showModal();$('#s-me').focus();
+}
+
+$('#q-form').addEventListener('submit',e=>{
+ e.preventDefault();if(ro)return;
+ const f=readForm(),title=f.title.trim();
+ if(!title){showErr('#f-err','Gib der Quest einen Titel.');$('#f-title').focus();return}
+ const lines=f.goals.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,40).map(s=>s.slice(0,200));
+ const est=estimate(f),sold=autoSold?est.gold:Math.max(1,Math.min(500,int(f.sold)||est.gold)),dept=DEPTS.includes(f.dept)?f.dept:est.dept;
+ const base={title:title.slice(0,140),desc:f.desc.trim().slice(0,2000),kind:f.kind==='haupt'?'haupt':'neben',sold,soldAuto:autoSold,rarity:tierOf(sold),dept,deptAuto:!DEPTS.includes(f.dept),hero:f.hero.trim().slice(0,40),due:isD(f.due)?f.due:'',updated:Date.now()};
+ const x=editing&&Q.get(editing),fb=$('#f-bounty');
+ if(!fb.disabled){
+  const want=int(f.bounty),had=x&&same(x.payer,me)?bountyOf(x):0;
+  if(want>0&&!me)return showErr('#f-err','Für ein Kopfgeld trag zuerst deinen Namen ein (oben bei „Name eintragen“).');
+  if(want-had>mine().gold)return showErr('#f-err',`So viel Gold hast du nicht: ${nf(mine().gold+had)} Gold sind möglich.`);
+  base.bounty=want;base.payer=want?me:'';
+ }
+ if(x){
+  const old=Array.isArray(x.goals)?x.goals:[];
+  base.goals=lines.map(t=>({t,d:old.some(g=>g&&g.t===t&&g.d)}));
+  if(stOf(x)!=='erledigt')base.status=base.hero?'aktiv':'offen';
+  patch(editing,base);toast('Quest aktualisiert.');
+ }else{
+  const id=newId();
+  put('quests',id,{bounty:0,payer:'',...base,goals:lines.map(t=>({t,d:false})),tips:[],fwd:null,status:base.hero?'aktiv':'offen',creator:me||'',created:Date.now(),doneAt:null,doneBy:''});
+  if(tab==='erledigt'||(tab==='aktiv'&&!base.hero)||(tab==='offen'&&base.hero)){tab='open';ls.set('ql-tab',tab)}
+  toast(`„${base.title}“ ausgeschrieben.`);
+ }
+ $('#q-dlg').close();
+});
+$('#q-dlg').addEventListener('close',()=>{editing=null});
+['#f-title','#f-desc','#f-goals','#f-due','#f-kind'].forEach(s=>{$(s).addEventListener('input',autoUpdate);$(s).addEventListener('change',autoUpdate)});
+$('#f-sold').addEventListener('input',()=>{autoSold=false;autoUpdate()});
+$('#f-dept').addEventListener('change',()=>{autoDept=!$('#f-dept').value;autoUpdate()});
+$('#f-autob').addEventListener('click',()=>{autoSold=true;autoUpdate()});
+
+$('#w-form').addEventListener('submit',e=>{
+ e.preventDefault();if(ro)return;
+ const x=Q.get(fwdId);if(!x){$('#w-dlg').close();return}
+ const to=$('#w-to').value.trim().slice(0,40),g=int($('#w-gold').value),f=fwdOf(x),back=f&&same(f.from,me)?int(f.g):0;
+ if(!to)return showErr('#w-err','An wen soll die Quest gehen?');
+ if(same(to,me))return showErr('#w-err','Du kannst dir die Quest nicht selbst weiterleiten.');
+ if(g>mine().gold+back)return showErr('#w-err',`So viel Gold hast du nicht: höchstens ${nf(mine().gold+back)}.`);
+ patch(fwdId,{fwd:{from:me,to,note:$('#w-note').value.trim().slice(0,300),g,at:Date.now()},updated:Date.now()});
+ toast(`An ${to} weitergeleitet. Die Quest liegt jetzt in ${to}s Posteingang.`);
+ $('#w-dlg').close();
+});
+$('#g-form').addEventListener('submit',e=>{
+ e.preventDefault();if(ro)return;
+ const to=$('#g-to').value.trim().slice(0,40),g=int($('#g-amt').value),m=mine();
+ if(!to)return showErr('#g-err','An wen soll das Gold gehen?');
+ if(same(to,me))return showErr('#g-err','An dich selbst geht das nicht.');
+ if(g<1)return showErr('#g-err','Gib einen Betrag ab 1 Gold ein.');
+ if(g>m.gold)return showErr('#g-err',`So viel Gold hast du nicht: ${nf(m.gold)} Gold verfügbar.`);
+ const id=newId();put('trades',id,{from:me,to,g,note:$('#g-note').value.trim().slice(0,120),at:Date.now()});
+ toast(`${nf(g)} Gold an ${to} gesendet.`,()=>del('trades',id));
+ $('#g-dlg').close();
+});
+$('#s-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const nm=$('#s-me').value.trim().slice(0,40);if(!same(nm,me)){seenIn=null;seenGold=null}
+ me=nm;ls.set('ql-me',me);
+ const g=$('#s-guild').value.trim().slice(0,60);
+ if(g!==String(cfg.guild||'').trim()){cfg={guild:g};api({op:'set',col:'config',id:'main',data:{guild:g}})}
+ $('#set-dlg').close();renderAll();
+ const p=pending;pending=null;if(p&&me)p();
+});
+
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-close]');if(c){pending=null;c.closest('dialog').close();return}
+ const ia=e.target.closest('[data-iact]');if(ia){inboxAct(ia.dataset.iact,ia.dataset.id);return}
+ const go=e.target.closest('[data-go]');
+ if(go){const id=go.dataset.go;tab='open';hf='';q='';$('#q').value='';open.add(id);renderAll();const el=els.get(id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('t-'+id)?.focus({preventScroll:true})}}
+});
+L.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.dataset.act==='goal')return;
+ const id=b.closest('article').dataset.id,x=Q.get(id);if(x)act(b.dataset.act,id,x);
+});
+L.addEventListener('change',e=>{
+ const c=e.target;if(c.dataset.act!=='goal'||ro)return;
+ const id=c.closest('article').dataset.id,x=Q.get(id);if(!x)return;
+ const g=(Array.isArray(x.goals)?x.goals:[]).map(o=>({t:o&&o.t||'',d:!!(o&&o.d)})),i=+c.dataset.i;
+ if(!g[i])return;g[i].d=c.checked;patch(id,{goals:g,updated:Date.now()});
+});
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;ls.set('ql-tab',tab);renderAll()}));
+$('#q').addEventListener('input',e=>{q=e.target.value.trim();renderList()});
+$('#hf').addEventListener('change',e=>{hf=e.target.value;renderList()});
+$('#sort').addEventListener('change',e=>{sort=e.target.value;ls.set('ql-sort',sort);renderList()});
+$('#fb-xp').addEventListener('click',()=>{fameBy='xp';ls.set('ql-fame',fameBy);renderSide()});
+$('#fb-gold').addEventListener('click',()=>{fameBy='gold';ls.set('ql-fame',fameBy);renderSide()});
+$('#new').addEventListener('click',()=>openForm());
+$('#fab').addEventListener('click',()=>openForm());
+$('#pc-me').addEventListener('click',()=>openSet(''));
+$('#pc-set').addEventListener('click',()=>openSet(''));
+$('#guild-b').addEventListener('click',()=>openSet(''));
+$('#pc-send').addEventListener('click',openGold);
+$('#pc-not').addEventListener('click',askNotify);
+$('#pc-pip').addEventListener('click',pinWidget);
+WG.addEventListener('click',e=>{const b=e.target.closest('[data-wact]');if(!b)return;const id=b.dataset.id,x=Q.get(id);if(!x)return;if(b.dataset.wact==='done')act('done',id,x);else inboxAct(b.dataset.wact,id)});
+WG.querySelector('#wd-me').addEventListener('submit',e=>{e.preventDefault();const nm=WG.querySelector('#wd-mename').value.trim().slice(0,40);if(!nm)return;seenIn=null;seenGold=null;me=nm;ls.set('ql-me',me);renderAll()});
+WG.querySelector('#wd-add').addEventListener('submit',e=>{
+ e.preventDefault();const i=WG.querySelector('#wd-new'),t=i.value.trim().slice(0,140);if(!t||!me)return;
+ const est=estimate({title:t,kind:'neben'}),now=Date.now();
+ put('quests',newId(),{title:t,desc:'',kind:'neben',sold:est.gold,soldAuto:true,rarity:tierOf(est.gold),dept:est.dept,deptAuto:true,hero:me,due:'',status:'aktiv',goals:[],tips:[],fwd:null,bounty:0,payer:'',creator:me,created:now,updated:now,doneAt:null,doneBy:''});
+ i.value='';toast(`„${t}“ angelegt: ${est.gold} Gold, ${est.dept}.`);
+});
+WG.querySelector('#wd-pip').addEventListener('click',pinWidget);
+WG.querySelector('#wd-not').addEventListener('click',askNotify);
+$('#pc-in').addEventListener('click',()=>{const b=$('#inbox');if(!b.hidden){b.scrollIntoView({behavior:'smooth',block:'start'})}else toast(me?'Dein Posteingang ist leer.':'Trag zuerst deinen Namen ein, dann landen weitergeleitete Quests hier.')});
+$('#e-b').addEventListener('click',e=>{if(e.currentTarget.dataset.mode==='reset'){q='';hf='';$('#q').value='';renderAll()}else openForm()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAll()});
+setInterval(renderAll,600000);
+
+function applyRows(rows){
+ const q=new Map(),t=new Map(),sh=new Map(),bu=new Map();let c={};
+ for(const r of rows){if(!r||!r.data||typeof r.data!=='object')continue;({quests:q,trades:t,shop:sh,buys:bu})[r.col]?.set(r.id,r.data);if(r.col==='config'&&r.id==='main')c=r.data}
+ Q=q;T=t;S=sh;B=bu;cfg=c;
+}
+let loadTimer=null;
+function offline(on){if(on)note('Die Datenbank antwortet gerade nicht. Prüf die Internetverbindung. Hält das an, ist das Supabase-Projekt vielleicht pausiert: im Supabase-Dashboard auf „Resume project“ klicken.');else if(state==='ready')note('')}
+async function refresh(){
+ if(!sb)return false;
+ const rows=[];
+ try{
+  for(let from=0;;from+=1000){
+   const{data,error,status}=await sb.from('docs').select('col,id,data').order('col').order('id').range(from,from+999);
+   if(error){if(errCode(error,status)==='auth')toLogin();else offline(true);return false}
+   rows.push(...(data||[]));if(!data||data.length<1000)break;
+  }
+ }catch(e){offline(true);return false}
+ applyRows(rows);clearTimeout(loadTimer);state='ready';offline(false);renderAll();return true;
+}
+function onChange(p){
+ const row=p.eventType==='DELETE'?p.old:p.new;if(!row||!row.col||!row.id)return;
+ const M=COLMAP()[row.col];
+ if(p.eventType==='DELETE'){if(M)M.delete(row.id);else if(row.col==='config'&&row.id==='main')cfg={}}
+ else if(row.data&&typeof row.data==='object'){if(M)M.set(row.id,row.data);else if(row.col==='config'&&row.id==='main')cfg=row.data}
+ renderAll();
+}
+function subscribe(){
+ if(chan){sb.removeChannel(chan);chan=null}
+ chan=sb.channel('questlog-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},onChange).subscribe(st=>{
+  if(st==='SUBSCRIBED')refresh();else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')offline(true);
+ });
+}
+function lock(msg){
+ document.body.classList.add('locked');
+ const e=$('#gate-err');e.textContent=msg||'';e.hidden=!msg;$('#gate-pw').value='';
+ if(chan&&sb){sb.removeChannel(chan);chan=null}
+ setTimeout(()=>{const p=$('#gate-pw');if(p&&!$('#gate-form').hidden)p.focus()},0);
+}
+async function unlock(){
+ document.body.classList.remove('locked');
+ clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(state==='loading'){state='stale';offline(true);renderAll()}},10000);
+ renderAll();subscribe();await refresh();
+}
+function setupNeeded(t){document.body.classList.add('locked');$('#gate-form').hidden=true;$('#gate-setup').hidden=false;if(t)$('#gate-setup-t').textContent=t}
+async function boot(){
+ if(!CONFIGURED)return setupNeeded('');
+ if(!window.supabase||!window.supabase.createClient)return setupNeeded('Die Datei supabase.js fehlt oder lädt nicht. Lade alle Dateien aus dem Ordner „Hochladen“ hoch.');
+ sb=window.supabase.createClient(String(CFG.url).replace(/\/+$/,''),CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'questlog-auth'}});
+ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(()=>lock(''),0)});
+ let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
+ if(!session)return lock('');
+ await unlock();
+}
+$('#gate-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!sb)return;
+ const pw=$('#gate-pw').value,b=$('#gate-btn'),err=$('#gate-err');if(!pw){$('#gate-pw').focus();return}
+ b.disabled=true;b.textContent='Einen Moment …';err.hidden=true;
+ try{
+  const{error}=await sb.auth.signInWithPassword({email:CFG.teamEmail,password:pw});
+  if(error){err.textContent=/invalid/i.test(error.message)?'Das Passwort stimmt nicht.':/rate|many|too/i.test(error.message)?'Zu viele Versuche. Bitte gleich noch einmal.':'Anmelden hat nicht geklappt: '+error.message;err.hidden=false}
+  else await unlock();
+ }catch(x){err.textContent='Keine Verbindung zu Supabase. Prüf die Internetverbindung.';err.hidden=false}
+ b.disabled=false;b.textContent='Anmelden';
+});
+$('#logout').addEventListener('click',async()=>{try{if(sb)await sb.auth.signOut({scope:'local'})}catch(e){}lock('')});
+$('#exp').addEventListener('click',()=>{
+ const d={exportiert:new Date().toISOString(),quests:Object.fromEntries(Q),trades:Object.fromEntries(T),shop:Object.fromEntries(S),buys:Object.fromEntries(B),config:{main:cfg}};
+ const t=new Date(),name=`questlog-sicherung-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download=name;document.body.append(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+});
+$('#v-q').addEventListener('click',()=>setView('quests'));
+$('#v-s').addEventListener('click',()=>setView('shop'));
+$('#df').addEventListener('change',e=>{df=e.target.value;renderList()});
+$('#s-add').addEventListener('click',()=>openItem());
+$('#s-seed').addEventListener('click',()=>{if(ro)return;const now=Date.now();SEED.forEach(([name,price,desc],i)=>put('shop',newId()+i,{name,price,desc,by:me||'',created:now}));toast('Acht Vorschläge übernommen. Passt Namen und Preise an, wie es zu euch passt.')});
+$('#shop').addEventListener('click',e=>{
+ const b=e.target.closest('[data-sact]');if(!b||ro)return;const id=b.dataset.id,a=b.dataset.sact;
+ if(a==='buy'){const x=S.get(id);if(!x)return;if(needMe('Sag zuerst, wer du bist, dann kannst du einkaufen.',()=>{}))return;const p=int(x.price);if(p>mine().gold)return toast('Dafür reicht dein Gold noch nicht.');const bid=newId();put('buys',bid,{item:id,name:String(x.name).slice(0,80),price:p,by:me,at:Date.now(),done:false,doneAt:null});toast(`Gekauft: ${x.name} für ${nf(p)} Gold.`,()=>del('buys',bid))}
+ else if(a==='edit')openItem(id);
+ else if(a==='del'){const x=S.get(id);if(!x)return;const keep={...x};del('shop',id);toast(`„${x.name}“ entfernt.`,()=>put('shop',id,keep))}
+ else if(a==='redeem'){patchC('buys',id,{done:true,doneAt:Date.now()});toast('Als eingelöst markiert.',()=>patchC('buys',id,{done:false,doneAt:null}))}
+ else if(a==='cancel'){const x=B.get(id);if(!x)return;const keep={...x};del('buys',id);toast('Kauf storniert, das Gold ist zurück.',()=>put('buys',id,keep))}
+});
+$('#i-form').addEventListener('submit',e=>{
+ e.preventDefault();if(ro)return;
+ const name=$('#i-name').value.trim().slice(0,80),price=int($('#i-price').value),desc=$('#i-desc').value.trim().slice(0,300);
+ if(!name)return showErr('#i-err','Gib der Belohnung einen Namen.');
+ if(price<1)return showErr('#i-err','Der Preis muss mindestens 1 Gold sein.');
+ if(itemEdit&&S.has(itemEdit))patchC('shop',itemEdit,{name,price,desc});else put('shop',newId(),{name,price,desc,by:me||'',created:Date.now()});
+ $('#i-dlg').close();toast(itemEdit?'Belohnung geändert.':'Belohnung hinzugefügt.');
+});
+if(WIDGET){document.body.classList.add('w');WG.append(TOAST);try{if(matchMedia('(display-mode: standalone)').matches&&!ls.get('ql-wsize','')){ls.set('ql-wsize','1');resizeTo(400,680)}}catch(e){}}
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});
+renderAll();
+boot();
+}
+</script>
+</body>
+</html>
